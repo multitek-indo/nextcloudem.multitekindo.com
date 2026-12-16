@@ -20,3 +20,7 @@ Dokumentasi operasional dan pemulihan infrastruktur Nextcloud Ekamulya.
 Repository ini menyimpan dokumentasi, bukan konfigurasi production yang dapat langsung diterapkan. Semua perubahan server membutuhkan preflight, verifikasi, dan rollback. Jangan menyimpan password, token, IP privat, identitas akun, raw access log, konfigurasi rahasia atau arsip backup di Git.
 
 Status operasional ditentukan oleh hasil pengukuran terbaru, bukan oleh keberadaan dokumentasi ini.
+
+## Performance controls
+
+- [Adaptive I/O Governor v1.0.1](docs/operations/io-governor-v1.0.1.md) — verified installation, current scope and open QA gates.
