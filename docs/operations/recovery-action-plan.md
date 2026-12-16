@@ -52,3 +52,7 @@ Referensi: [laporan insiden](../incidents/2026-12-16-storage-io.md) dan [runbook
 ## Checkpoint lanjutan — 16 Desember 2026, restore V20
 
 Checkpoint 17:33 di atas dipertahankan sebagai riwayat. Guard v1.0.0 sudah aktif dan production smoke test lulus. Monitoring Anggota extension v2.0.0 terpasang, timer collector dan Activity UI admin lulus. Security UI/RBAC, alerting dan kelengkapan arsip belum lulus. Insiden penghapusan massal teridentifikasi dan restore resmi Nextcloud sedang berjalan; bukti sukses parsial bukan acceptance recovery. G5 tetap PARTIAL, G6/G7 OPEN. Prioritaskan rekonsiliasi seluruh akun/storage terdampak sebelum tuning, reboot atau backup besar. Lihat [insiden penghapusan](../incidents/2026-12-16-mass-deletion-recovery.md), [monitoring v2](monitoring-v2-deployment.md) dan [runbook trashbin](../runbooks/nextcloud-trashbin-recovery.md).
+
+## 2026-12-16 — V21 / I/O Governor v1.0.1
+
+The first restore scope passed (296/296). V20.3 identified 1,643 remaining root trashbin entries; three account directories were unavailable. V21 observed pressure subsiding; causality of the transient suspected Office workers is unverified. The guest background governor was installed and kernel configuration and timer checks passed. No global I/O cap or host disk change was applied. See [deployment checkpoint](io-governor-v1.0.1.md) for remaining workload QA, host coordination, rollback/reboot checks and recovery constraints.
