@@ -48,3 +48,7 @@ Checkpoint: 16 Desember 2026, 17:33 WIB. Dokumentasi tindakan, bukan jaminan kes
 Setiap perubahan: observasi → hipotesis → preflight → cadangkan konfigurasi → apply satu perubahan → verifikasi → dokumentasi hasil/rollback. Jangan menyatakan tindakan berhasil tanpa output atau pengujian. Commit dokumentasi bukan deployment server.
 
 Referensi: [laporan insiden](../incidents/2026-12-16-storage-io.md) dan [runbook](../runbooks/nextcloud-proxmox-recovery.md).
+
+## Checkpoint lanjutan — 16 Desember 2026, restore V20
+
+Checkpoint 17:33 di atas dipertahankan sebagai riwayat. Guard v1.0.0 sudah aktif dan production smoke test lulus. Monitoring Anggota extension v2.0.0 terpasang, timer collector dan Activity UI admin lulus. Security UI/RBAC, alerting dan kelengkapan arsip belum lulus. Insiden penghapusan massal teridentifikasi dan restore resmi Nextcloud sedang berjalan; bukti sukses parsial bukan acceptance recovery. G5 tetap PARTIAL, G6/G7 OPEN. Prioritaskan rekonsiliasi seluruh akun/storage terdampak sebelum tuning, reboot atau backup besar. Lihat [insiden penghapusan](../incidents/2026-12-16-mass-deletion-recovery.md), [monitoring v2](monitoring-v2-deployment.md) dan [runbook trashbin](../runbooks/nextcloud-trashbin-recovery.md).
