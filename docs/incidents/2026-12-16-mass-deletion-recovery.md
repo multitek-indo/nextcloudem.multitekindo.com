@@ -34,3 +34,7 @@ Ekstensi v2.0.0 terpasang, collector incremental aktif; Activity UI admin menamp
 6. Backup eksternal serta restore test independen tetap gate terbuka.
 
 Dokumen ini hanya checkpoint agregat. Identitas akun, file, raw audit, kredensial, alamat jaringan dan lokasi bukti privat tidak dipublikasikan.
+
+## Checkpoint V20.1 — verifikasi setelah restore
+
+Status pemulihan akun terdampak pertama: 296 kandidat awal, 296 operasi success, 0 entri personal trashbin tanggal insiden dan 0 kandidat pada dry-run sesudah restore. Activity restore meningkat 148 → 444 (delta 296), konsisten dengan jumlah operasi; record terkait akun lain juga dapat mencerminkan pemulihan yang sama. Satu baris cocok dengan pencarian kata error generik; isi baris belum diperiksa. Exit code akhir V20 belum diberikan secara eksplisit, tetapi laporan post-restore tersedia. Akun kedua masih memiliki 1.643 entri, sesuai dry-run; belum dipulihkan karena perlu rekonsiliasi salinan shared dan pemilik asli. Seluruh objek dan delapan akun terdampak belum lulus verifikasi integritas. Guard aktif, HTTP 200 / 47,308 ms, failed units 0, filesystem guest 64% terpakai, I/O PSI full avg10 3,80%, avg60 14,23%, avg300 27,13%. Thin pool host belum diverifikasi. Jangan ulang restore akun pertama; lanjutkan rekonsiliasi kandidat tersisa dan validasi tujuan. Tidak ada klaim 100% recovery keseluruhan.
