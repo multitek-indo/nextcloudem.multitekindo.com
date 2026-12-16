@@ -24,3 +24,4 @@ Status operasional ditentukan oleh hasil pengukuran terbaru, bukan oleh keberada
 ## Performance controls
 
 - [Adaptive I/O Governor v1.0.1](docs/operations/io-governor-v1.0.1.md) — verified installation, current scope and open QA gates.
+- [V22 Foreground I/O acceptance](docs/operations/v22-foreground-io-qa.md) — proposed live workload QA; results pending.
