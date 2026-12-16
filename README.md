@@ -10,6 +10,11 @@ Dokumentasi operasional dan pemulihan infrastruktur Nextcloud Ekamulya.
 - [Runbook pemulihan dan monitoring](docs/runbooks/nextcloud-proxmox-recovery.md) — diagnosis, Guest Agent, pengendalian backup, verifikasi dan rollback.
 - [Rencana tindak lanjut](docs/operations/recovery-action-plan.md) — baseline, backup eksternal, upgrade dan acceptance gates.
 
+- [No-Delete Guard v1.0.0](docs/operations/nodelete-v1-deployment.md) — deployment dan batas perlindungan.
+- [Insiden penghapusan massal dan pemulihan](docs/incidents/2026-12-16-mass-deletion-recovery.md) — atribusi, cakupan dampak, checkpoint restore V20.
+- [Monitoring Anggota v2.0.0](docs/operations/monitoring-v2-deployment.md) — deployment, QA dan pekerjaan tersisa.
+- [Runbook pemulihan Deleted Files](docs/runbooks/nextcloud-trashbin-recovery.md) — dry-run, pemantauan, rekonsiliasi dan verifikasi.
+
 ## Kebijakan
 
 Repository ini menyimpan dokumentasi, bukan konfigurasi production yang dapat langsung diterapkan. Semua perubahan server membutuhkan preflight, verifikasi, dan rollback. Jangan menyimpan password, token, IP privat, identitas akun, raw access log, konfigurasi rahasia atau arsip backup di Git.
