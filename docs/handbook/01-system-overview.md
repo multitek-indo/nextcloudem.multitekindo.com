@@ -66,7 +66,7 @@ Diagram konseptual, bukan urutan hook API yang dijamin. Monitoring tidak berada 
 | MSLM quota sampling | PARTIAL | Maksimum dua akun per siklus 15 menit; coverage terakhir yang dikonfirmasi 2/16; deferral dapat membuat data stale |
 | MSLM host telemetry | QA PASS transport | Host aggregate via QGA; penerimaan/tampilan browser belum dikonfirmasi |
 | Recycle capacity baseline | PARTIAL | One-shot bounded walk; belum merupakan inventory berkala lengkap |
-| Adaptive I/O Governor V1.0.2 | AKTIF | Sampling PSI dan limit background slice, profil 20/30; tidak membatasi VM global |
+| Adaptive I/O Governor V1.0.2 | AKTIF | Sampling PSI dan limit background slice, profil 20/30 terakhir terverifikasi; rollback 10/20 diminta, belum terverifikasi; tidak membatasi VM global |
 | Batch admission | AKTIF | Gate sebelum pekerjaan dimulai, bukan pembatalan in-flight atau lock sepanjang semua job |
 | Proxmox capacity monitor V1.0 | AKTIF | Thin-pool metadata tiap 15 menit, journal severity; pengiriman notifikasi eksternal belum ada |
 | QEMU Guest Agent | QA PASS | Ping/exec/telemetry berhasil; backup freeze/thaw dan reboot regression belum lulus |
@@ -127,6 +127,8 @@ PSI full menunjukkan stall seluruh task non-idle pada scope, bukan utilization d
 | CRITICAL | 10 | 6 |
 
 Bandwidth slice 8 MiB/s read, 4 MiB/s write. Nilai ini hanya limit cgroup background yang ditetapkan, bukan batas disk/VM atau jaminan SLA. Collector MSLM, Shadow, dan transient QA/scan berada di system.slice pada bukti terakhir; admission saja bukan continuous throttling. Pekerjaan database/PHP yang dipanggil dari OCC/DAV juga dapat terjadi di cgroup produksi. Jangan menaikkan limit atau menurunkan safety gate tanpa workload QA.
+
+Update setelah V27.6: operator melaporkan respons lebih lambat setelah perubahan profil dan meminta rollback. Kausalitas belum terukur. Lihat [runbook rollback](../runbooks/io-governor-rollback.md) dan [panduan backup](05-backup-recovery-guide.md). Jangan menyatakan rollback berhasil sebelum evidence tersedia.
 
 Bukti V27.6: HTTP lokal 200, TTFB 28,655 ms, governor NORMAL, PSI full avg10 2,10% / avg60 1,81%. status.php bukan benchmark upload/download/editing melalui akses pengguna.
 
