@@ -56,3 +56,7 @@ Checkpoint 17:33 di atas dipertahankan sebagai riwayat. Guard v1.0.0 sudah aktif
 ## 2026-12-16 — V21 / I/O Governor v1.0.1
 
 The first restore scope passed (296/296). V20.3 identified 1,643 remaining root trashbin entries; three account directories were unavailable. V21 observed pressure subsiding; causality of the transient suspected Office workers is unverified. The guest background governor was installed and kernel configuration and timer checks passed. No global I/O cap or host disk change was applied. See [deployment checkpoint](io-governor-v1.0.1.md) for remaining workload QA, host coordination, rollback/reboot checks and recovery constraints.
+
+## Checkpoint lanjutan — 17 Desember 2026, 12:25 WIB
+
+Lihat [laporan pekerjaan dan insiden](../incidents/2026-12-17-io-and-audit-index.md). Admission V23.3 dan natural skip/rearm V23.4 PASS. Kontensi shared storage terukur; belum ada acceptance workload atau perubahan resource VM. Indeks audit legacy gagal dibaca dengan SQLite 776, recovery ditunda oleh admission. Prioritaskan kelancaran pekerjaan karyawan; lanjutkan recovery hanya pada window aman dengan gate V24.5 tetap berlaku. Security collector timer terpicu, keberhasilan koleksi belum diverifikasi. HTTP terakhir 200 / TTFB 34,900 ms, nol failed units pada sampel. G5 PARTIAL, G6/G7 OPEN. Rekonsiliasi restore, backup independen dan DR belum dinyatakan selesai.
