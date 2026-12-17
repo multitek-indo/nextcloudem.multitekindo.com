@@ -1,6 +1,6 @@
 # 03 — SOP maintenance dan troubleshooting
 
-**Baseline V27.6 · 17 Desember 2026 · untuk operator berwenang**
+**Baseline V27.8 · 17 Desember 2026 · untuk operator berwenang**
 
 [Navigasi utama](../../README.md) · [Inventaris](01-system-overview.md) · [Roadmap](04-roadmap-acceptance.md)
 
@@ -46,7 +46,7 @@ Gunakan hasil secara lokal; redact identitas dan alamat sebelum berbagi. HTTP 20
 | Thin data/metadata | Target perencanaan <80%; alert mulai 70% | Pantau tren, headroom dan backup |
 | Collector | Hasil sukses dan data segar | Cek status defer/backlog/gaps |
 | Backup | Success + restore test sesuai RPO/RTO | Eskalasi segera jika backup belum valid |
-| Permissions | Guard aktif dan scope sesuai baseline | Hentikan perubahan hak akses, review bukti |
+| Permissions | Guard disabled pada checkpoint V27.8; kontrol pengganti belum teruji | Eskalasi risiko, review queued sync dan backup; pertimbangkan re-enable |
 
 ## 3. Jadwal dan lifecycle job
 

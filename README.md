@@ -1,6 +1,6 @@
 # Nextcloud Eka Mulya — Dokumentasi Operasional
 
-**Baseline dokumentasi: 17 Desember 2026 · checkpoint V27.6**
+**Baseline dokumentasi: 17 Desember 2026 · checkpoint V27.8**
 
 Portal acuan pengelolaan Nextcloud, keamanan data, monitoring anggota, kapasitas storage, performa, pemulihan insiden dan pengembangan sistem. Mulai dari panduan sesuai peran, bukan dari kronologi instalasi.
 
@@ -17,10 +17,10 @@ Portal acuan pengelolaan Nextcloud, keamanan data, monitoring anggota, kapasitas
 | [Runbook rollback I/O Governor](docs/runbooks/io-governor-rollback.md) | Operator guest | Rollback 20/30 ke 10/20, checksum, timer dan verifikasi |
 | [Roadmap dan acceptance checklist](docs/handbook/04-roadmap-acceptance.md) | Pemilik sistem dan pengembang | Prioritas, gate keamanan, target versi dan template handoff |
 
-## Status singkat V27.6
+## Status singkat V27.8
 
 - Nextcloud operasional pada checkpoint terakhir; pengujian native personal dan Group Folder Delete → Deleted files → Restore berhasil pada akun terisolasi, termasuk penolakan permanent delete melalui jalur yang diuji.
-- Guard V1 masih memblokir penghapusan anggota produksi; Guard V2 belum aktif.
+- Guard V1 dinonaktifkan oleh operator pada V27.8, masih terpasang; Delete mengikuti permission native. Guard V2 belum aktif; risiko queued sync/mass delete meningkat. Uji produksi setelah disable dan backup independen belum terverifikasi.
 - Monitoring Anggota: Activity admin teruji; Security Collector aktif pada bukti terakhir; indeks Audit Log legacy ditahan sementara dan perlu dipulihkan.
 - Storage Manager (MSLM) terpasang dalam mode read-only; quota coverage parsial, host telemetry transport teruji, RBAC/browser acceptance belum lengkap.
 - Adaptive I/O Governor V1.0.2 (profil 20/30) terakhir terverifikasi; operator melaporkan respons melambat dan meminta rollback ke V1.0.1 (10/20), hasil eksekusi belum diterima. Admission aktif pada baseline; monitoring kapasitas host serta cron native teruji. Reklamasi thin pool belum dibuktikan.

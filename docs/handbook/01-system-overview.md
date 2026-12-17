@@ -1,6 +1,6 @@
 # 01 — Master handbook: sistem dan inventaris fitur
 
-**Checkpoint: V27.6 | 17 Desember 2026 | Status: baseline terdokumentasi, bukan live audit**
+**Checkpoint: V27.8 | 17 Desember 2026 | Status: baseline terdokumentasi, bukan live audit**
 
 [Navigasi utama](../../README.md) · [Panduan peran](02-user-admin-guide.md) · [SOP](03-operations-sop.md) · [Roadmap](04-roadmap-acceptance.md)
 
@@ -13,6 +13,7 @@ Menjaga penyimpanan dokumen perusahaan tetap dapat diakses, cepat dan aman; meng
 | Status | Makna |
 |---|---|
 | AKTIF | Terpasang dan ada bukti runtime/konfigurasi positif pada checkpoint tertentu |
+| DISABLED | Aplikasi masih terpasang tetapi dinonaktifkan |
 | QA PASS | Skenario tertentu berhasil, bukan jaminan semua client/role/backend |
 | PARTIAL | Terpasang atau diuji sebagian; coverage/acceptance belum lengkap |
 | HOLD | Sengaja ditahan atau belum bisa dilanjutkan |
@@ -51,7 +52,7 @@ Diagram konseptual, bukan urutan hook API yang dijamin. Monitoring tidak berada 
 |---|---|---|
 | Files / WebDAV / Group Folders | AKTIF | Penyimpanan, upload, download, share dan izin native; QA workload penuh masih terbuka |
 | Desktop Sync / mobile | AKTIF sebagai jalur akses | Delete lokal pada folder sync dapat mengirim DELETE ke server; pengujian client representatif belum lengkap |
-| No-Delete Guard V1.0.0 | AKTIF | Event sebelum penghapusan menolak operasi pada scope grup yang dilindungi; tidak menjamin semua backend dan overwrite |
+| No-Delete Guard V1.0.0 | DISABLED V27.8 | Operator disable aplikasi; source masih terpasang. Delete mengikuti permission native, tidak ada enforcement Guard |
 | Personal Deleted files / restore | QA PASS | Native DELETE, list trash, restore dan integritas konten berhasil pada file uji terisolasi |
 | Group Folder Deleted files / restore | QA PASS | Backend group folder teruji pada folder QA, bukan seluruh permission produksi |
 | Manual permanent delete | QA PASS | DELETE individual pada trash ditolak HTTP 403 di kedua skenario QA; bukan proteksi semua jalur admin/expiry |
@@ -84,7 +85,7 @@ Versi aplikasi Monitoring Anggota di metadata masih 1.2.0, extension V2.0.0; MSL
 
 ## 5. Proteksi file dan recycle
 
-Guard V1 memeriksa user dan scope kebijakan pada event sebelum penghapusan; pada QA anggota, operasi Delete ditolak 403 sedangkan create/edit/rename/move/download berhasil. Proteksi tidak menggantikan permission native. Jangan menonaktifkan Guard secara global untuk mengembalikan Delete; queued sync dan insiden sebelumnya menimbulkan risiko.
+Saat aktif, Guard V1 memeriksa user dan scope kebijakan pada event sebelum penghapusan; pada QA anggota, operasi Delete ditolak 403 sedangkan create/edit/rename/move/download berhasil. Proteksi tidak menggantikan permission native. V27.8: operator telah menonaktifkan Guard secara global. Queued sync dan insiden sebelumnya menimbulkan risiko; rekomendasi aktifkan kembali jika kontrol pengganti dan backup belum siap.
 
 Native trashbin sudah aktif. Ketika operasi Delete diizinkan oleh permission dan Guard, backend Nextcloud dapat memindahkan file ke Deleted files. Restore native mengembalikan file sesuai hak akses. V27.5.2–V27.6 membuktikan personal dan folder QA bersama: upload 201, delete 204, original absent 404, trash list 207, permanent DELETE denied 403, restore 201, isi identik, entry trash hilang setelah restore. Akun QA dinonaktifkan dan membership grup QA dicabut. Pengujian ini tidak membuka izin Delete anggota produksi.
 
@@ -97,7 +98,7 @@ Kebijakan retensi historis: **180, auto**; penghapusan trash manual dinonaktifka
 - Security Requests: kelompok request dan marker Guard, bukan jumlah file berhasil terhapus. User-Agent menunjukkan jenis client, bukan identitas fisik atau niat.
 - Shadow: observasi agregat, window 15 menit, maksimal 10.000 record; ambang WATCH/HIGH mengukur request terklasifikasi per pelaku, bukan jumlah file. Data nol hanya pada scope teramati, bukan bukti nihil insiden. Deferred/backlog/gaps/stale harus ditampilkan eksplisit.
 
-Monitoring tidak boleh otomatis dianggap memblokir aktivitas; enforcement produksi masih Guard V1.
+Monitoring tidak boleh otomatis dianggap memblokir aktivitas; Guard V1 DISABLED pada V27.8 dan V2 belum diterapkan.
 
 ## 7. Storage dan kapasitas
 

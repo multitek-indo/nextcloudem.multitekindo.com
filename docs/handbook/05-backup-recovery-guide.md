@@ -93,7 +93,7 @@ Isi variabel setelah menentukan file yang tepat. Untuk paket ZIP, verifikasi che
 
 ### Rollback Guard / ACL
 
-Backup source, configuration dan permission export harus cocok dengan versi yang akan dipulihkan. Guard V1 saat ini melindungi anggota; mengembalikan ACL/permission lama perlu review karena beberapa pola ACL juga memengaruhi rename. Jangan menonaktifkan Guard global dengan pending sync deletes. Uji disposable fixture, authorized/unauthorized role, content integrity dan native restore. Tidak ada prosedur generik yang aman untuk semua perubahan ACL.
+Backup source, configuration dan permission export harus cocok dengan versi yang akan dipulihkan. Guard V1 sebelumnya melindungi anggota dan dinonaktifkan operator pada V27.8; mengembalikan ACL/permission lama perlu review karena beberapa pola ACL juga memengaruhi rename. Jangan menonaktifkan Guard global dengan pending sync deletes. Uji disposable fixture, authorized/unauthorized role, content integrity dan native restore. Tidak ada prosedur generik yang aman untuk semua perubahan ACL.
 
 ### Legacy SQLite index
 
