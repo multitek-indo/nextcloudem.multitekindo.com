@@ -1,30 +1,51 @@
-# nextcloudem.multitekindo.com
+# Nextcloud Eka Mulya — Dokumentasi Operasional
 
-nextcloud eka mulya server
+**Baseline dokumentasi: 17 Desember 2026 · checkpoint V27.6**
 
-Dokumentasi operasional dan pemulihan infrastruktur Nextcloud Ekamulya.
+Portal acuan pengelolaan Nextcloud, keamanan data, monitoring anggota, kapasitas storage, performa, pemulihan insiden dan pengembangan sistem. Mulai dari panduan sesuai peran, bukan dari kronologi instalasi.
 
-## Dokumentasi
+> Repository ini berisi dokumentasi, bukan paket deployment. Status di bawah adalah bukti terakhir yang tercatat, bukan monitoring real-time. Jangan menerapkan perubahan produksi hanya karena terdapat perintah atau rancangan di dokumen.
 
-- [Laporan pekerjaan dan insiden 17 Desember 2026](docs/incidents/2026-12-17-io-and-audit-index.md) — checkpoint 12:25 WIB, admission control, storage contention, dan recovery indeks audit tertunda.
+## Mulai dari sini
 
-- [Laporan insiden 16 Desember 2026](docs/incidents/2026-12-16-storage-io.md) — kronologi, bukti, tindakan V1–V13 dan status.
-- [Runbook pemulihan dan monitoring](docs/runbooks/nextcloud-proxmox-recovery.md) — diagnosis, Guest Agent, pengendalian backup, verifikasi dan rollback.
-- [Rencana tindak lanjut](docs/operations/recovery-action-plan.md) — baseline, backup eksternal, upgrade dan acceptance gates.
+| Dokumen | Untuk siapa | Isi |
+|---|---|---|
+| [Master handbook dan inventaris fitur](docs/handbook/01-system-overview.md) | Semua pengelola | Arsitektur, fitur, cara kerja, status, batasan dan bukti |
+| [Panduan penggunaan berdasarkan peran](docs/handbook/02-user-admin-guide.md) | Anggota, Manager, Admin, Super Admin | Files, sync, restore, monitoring, pengaturan dan eskalasi |
+| [SOP operasional dan troubleshooting](docs/handbook/03-operations-sop.md) | Operator infrastruktur | Pemeriksaan rutin, scheduler, I/O, storage, insiden dan change control |
+| [Roadmap dan acceptance checklist](docs/handbook/04-roadmap-acceptance.md) | Pemilik sistem dan pengembang | Prioritas, gate keamanan, target versi dan template handoff |
 
-- [No-Delete Guard v1.0.0](docs/operations/nodelete-v1-deployment.md) — deployment dan batas perlindungan.
-- [Insiden penghapusan massal dan pemulihan](docs/incidents/2026-12-16-mass-deletion-recovery.md) — atribusi, cakupan dampak, checkpoint restore V20.
-- [Monitoring Anggota v2.0.0](docs/operations/monitoring-v2-deployment.md) — deployment, QA dan pekerjaan tersisa.
-- [Runbook pemulihan Deleted Files](docs/runbooks/nextcloud-trashbin-recovery.md) — dry-run, pemantauan, rekonsiliasi dan verifikasi.
+## Status singkat V27.6
 
-## Kebijakan
+- Nextcloud operasional pada checkpoint terakhir; pengujian native personal dan Group Folder Delete → Deleted files → Restore berhasil pada akun terisolasi, termasuk penolakan permanent delete melalui jalur yang diuji.
+- Guard V1 masih memblokir penghapusan anggota produksi; Guard V2 belum aktif.
+- Monitoring Anggota: Activity admin teruji; Security Collector aktif pada bukti terakhir; indeks Audit Log legacy ditahan sementara dan perlu dipulihkan.
+- Storage Manager (MSLM) terpasang dalam mode read-only; quota coverage parsial, host telemetry transport teruji, RBAC/browser acceptance belum lengkap.
+- Adaptive I/O Governor V1.0.2 (profil 20/30) dan admission aktif; monitoring kapasitas host serta cron native teruji. Reklamasi thin pool belum dibuktikan.
+- Backup independen, rekonsiliasi insiden, dan disaster recovery masih terbuka.
 
-Repository ini menyimpan dokumentasi, bukan konfigurasi production yang dapat langsung diterapkan. Semua perubahan server membutuhkan preflight, verifikasi, dan rollback. Jangan menyimpan password, token, IP privat, identitas akun, raw access log, konfigurasi rahasia atau arsip backup di Git.
+## Dokumentasi teknis dan histori
 
-Status operasional ditentukan oleh hasil pengukuran terbaru, bukan oleh keberadaan dokumentasi ini.
+### Deployment dan desain
+- [No-Delete Guard V1.0.0](docs/operations/nodelete-v1-deployment.md)
+- [Monitoring Anggota V2.0.0](docs/operations/monitoring-v2-deployment.md)
+- [Adaptive I/O Governor V1.0.1 — histori](docs/operations/io-governor-v1.0.1.md)
+- [V22 Foreground I/O QA](docs/operations/v22-foreground-io-qa.md)
+- [V23.2–V24.6 Indexer admission QA](docs/operations/v23.2-indexer-admission-qa.md)
+- [MSLM: desain awal, deployment dan checkpoint V27.6](docs/operations/storage-lifecycle-manager-design.md)
+- [Recovery action plan](docs/operations/recovery-action-plan.md)
 
-## Performance controls
+### Insiden dan runbook
+- [16 Desember — storage I/O](docs/incidents/2026-12-16-storage-io.md)
+- [16 Desember — mass deletion recovery](docs/incidents/2026-12-16-mass-deletion-recovery.md)
+- [17 Desember — I/O, audit index, kapasitas dan Governor V1.0.2](docs/incidents/2026-12-17-io-and-audit-index.md)
+- [Runbook Nextcloud / Proxmox](docs/runbooks/nextcloud-proxmox-recovery.md)
+- [Runbook Deleted Files recovery](docs/runbooks/nextcloud-trashbin-recovery.md)
 
-- [Adaptive I/O Governor v1.0.1](docs/operations/io-governor-v1.0.1.md) — verified installation, current scope and open QA gates.
-- [V22 Foreground I/O acceptance](docs/operations/v22-foreground-io-qa.md) — proposed live workload QA; results pending.
-- [V23.2 Indexer admission QA](docs/operations/v23.2-indexer-admission-qa.md) — V23.2–V24.6, admission installation and natural skip verified; audit recovery and workload acceptance pending.
+Dokumen histori mempertahankan status saat masing-masing checkpoint dibuat. Untuk status konsolidasi baca handbook dahulu.
+
+## Tata kelola
+
+Gunakan branch → commit → review/PR → merge untuk perubahan dokumentasi. Untuk perubahan server: observasi → preflight → backup/rollback → implementasi terbatas → QA → catat hasil. Bedakan rancangan, deployment, smoke test dan acceptance penuh. Tidak ada perubahan produksi yang dijalankan oleh repository ini.
+
+Repository publik: jangan unggah kredensial, IP privat, identitas akun, daftar file pengguna, raw log, screenshot sensitif, konfigurasi rahasia, source mekanisme keamanan atau arsip backup. Simpan paket release, source sensitif, checksum lengkap dan rollback operasional di penyimpanan privat berizin. Status terbaru harus didasarkan pada bukti aktual; jangan menimpa sejarah insiden.
