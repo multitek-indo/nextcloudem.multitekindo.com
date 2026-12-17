@@ -13,6 +13,8 @@ Portal acuan pengelolaan Nextcloud, keamanan data, monitoring anggota, kapasitas
 | [Master handbook dan inventaris fitur](docs/handbook/01-system-overview.md) | Semua pengelola | Arsitektur, fitur, cara kerja, status, batasan dan bukti |
 | [Panduan penggunaan berdasarkan peran](docs/handbook/02-user-admin-guide.md) | Anggota, Manager, Admin, Super Admin | Files, sync, restore, monitoring, pengaturan dan eskalasi |
 | [SOP operasional dan troubleshooting](docs/handbook/03-operations-sop.md) | Operator infrastruktur | Pemeriksaan rutin, scheduler, I/O, storage, insiden dan change control |
+| [Backup catalog dan recovery guide](docs/handbook/05-backup-recovery-guide.md) | Admin dan operator | Klasifikasi backup, inventaris lokal, restore, integritas dan DR |
+| [Runbook rollback I/O Governor](docs/runbooks/io-governor-rollback.md) | Operator guest | Rollback 20/30 ke 10/20, checksum, timer dan verifikasi |
 | [Roadmap dan acceptance checklist](docs/handbook/04-roadmap-acceptance.md) | Pemilik sistem dan pengembang | Prioritas, gate keamanan, target versi dan template handoff |
 
 ## Status singkat V27.6
@@ -21,7 +23,7 @@ Portal acuan pengelolaan Nextcloud, keamanan data, monitoring anggota, kapasitas
 - Guard V1 masih memblokir penghapusan anggota produksi; Guard V2 belum aktif.
 - Monitoring Anggota: Activity admin teruji; Security Collector aktif pada bukti terakhir; indeks Audit Log legacy ditahan sementara dan perlu dipulihkan.
 - Storage Manager (MSLM) terpasang dalam mode read-only; quota coverage parsial, host telemetry transport teruji, RBAC/browser acceptance belum lengkap.
-- Adaptive I/O Governor V1.0.2 (profil 20/30) dan admission aktif; monitoring kapasitas host serta cron native teruji. Reklamasi thin pool belum dibuktikan.
+- Adaptive I/O Governor V1.0.2 (profil 20/30) terakhir terverifikasi; operator melaporkan respons melambat dan meminta rollback ke V1.0.1 (10/20), hasil eksekusi belum diterima. Admission aktif pada baseline; monitoring kapasitas host serta cron native teruji. Reklamasi thin pool belum dibuktikan.
 - Backup independen, rekonsiliasi insiden, dan disaster recovery masih terbuka.
 
 ## Dokumentasi teknis dan histori

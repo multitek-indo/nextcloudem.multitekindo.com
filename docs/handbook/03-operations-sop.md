@@ -67,7 +67,7 @@ Oneshot inactive setelah success normal. Timer enabled bukan bukti reboot accept
 
 ## 4. I/O Governor dan admission
 
-Gunakan state dan journal terbaru, bandingkan dengan PSI. Profil aktif V1.0.2: PROTECT 20%, CRITICAL 30%; admission 5% dan recovery 5%/10 samples tetap. Lihat [inventaris](01-system-overview.md) dan [histori](../incidents/2026-12-17-io-and-audit-index.md).
+Gunakan state dan journal terbaru, bandingkan dengan PSI. Profil terakhir terverifikasi V1.0.2: PROTECT 20%, CRITICAL 30%; admission 5% dan recovery 5%/10 samples tetap. Operator meminta rollback 10/20 setelah merasakan perlambatan; hasil rollback belum diterima. Gunakan [runbook rollback Governor](../runbooks/io-governor-rollback.md), bukan mengasumsikan state telah berubah. Lihat [inventaris](01-system-overview.md) dan [histori](../incidents/2026-12-17-io-and-audit-index.md).
 
 - NORMAL: pekerjaan tambahan masih harus melewati gate.
 - PROTECT/CRITICAL: kurangi pekerjaan tambahan, pertahankan user workload.
@@ -121,7 +121,7 @@ Rujukan [runbook trashbin](../runbooks/nextcloud-trashbin-recovery.md), [insiden
 
 ### C. Backup gagal atau penuh
 
-Job backup lama ditahan sebagai mitigasi. Simpan arsip lama. Tentukan target fisik independen yang cukup, konsistensi data dan metadata, kebutuhan enkripsi, RPO/RTO dan jadwal; verifikasi backup dan restore pada VM/network terisolasi. Guest Agent dapat membantu tetapi tidak menjamin application consistency. Jangan menyalin backup besar ke root production atau mengaktifkan ulang job gagal tanpa perbaikan. Detail [runbook Proxmox](../runbooks/nextcloud-proxmox-recovery.md).
+Job backup lama ditahan sebagai mitigasi. Simpan arsip lama. Tentukan target fisik independen yang cukup, konsistensi data dan metadata, kebutuhan enkripsi, RPO/RTO dan jadwal; verifikasi backup dan restore pada VM/network terisolasi. Guest Agent dapat membantu tetapi tidak menjamin application consistency. Jangan menyalin backup besar ke root production atau mengaktifkan ulang job gagal tanpa perbaikan. Detail [runbook Proxmox](../runbooks/nextcloud-proxmox-recovery.md) dan [backup catalog / recovery guide](05-backup-recovery-guide.md).
 
 ## 8. Jadwal pemeliharaan yang disarankan (belum automation)
 
