@@ -93,12 +93,15 @@ finish() {
     set +e
     if (( rc != 0 && CHANGED == 1 )); then
         echo "ACTIVATION_FAILED: restore verified V1.0.2"
-        systemctl stop "$TIMER"
-        if test "$(systemctl show "$SERVICE" -p ActiveState --value)" = inactive &&
+        if systemctl stop "$TIMER" &&
+           [[ "$(systemctl show "$SERVICE" -p ActiveState --value)" =~ ^(inactive|failed)$ ]] &&
+           test "$(systemctl show "$SERVICE" -p MainPID --value)" = 0 &&
+           test "$(systemctl show "$SERVICE" -p ControlPID --value)" = 0 &&
            cp -a "$B/governor.v1.0.2" "$TMP" &&
            echo "$NEW_SHA  $TMP" | sha256sum -c - &&
            mv -f "$TMP" "$BIN" &&
-           systemctl start "$SERVICE"; then
+           systemctl start "$SERVICE" &&
+           python3 -c 'import json; assert json.load(open("/run/multitek-io-governor.json"))["version"] == "1.0.2"'; then
             echo "PREVIOUS_VERSION_RESTORED"
         else
             echo "RECOVERY_NEEDS_REVIEW" >&2
