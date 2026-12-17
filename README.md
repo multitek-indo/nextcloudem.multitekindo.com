@@ -6,6 +6,8 @@ Dokumentasi operasional dan pemulihan infrastruktur Nextcloud Ekamulya.
 
 ## Dokumentasi
 
+- [Laporan pekerjaan dan insiden 17 Desember 2026](docs/incidents/2026-12-17-io-and-audit-index.md) — checkpoint 12:25 WIB, admission control, storage contention, dan recovery indeks audit tertunda.
+
 - [Laporan insiden 16 Desember 2026](docs/incidents/2026-12-16-storage-io.md) — kronologi, bukti, tindakan V1–V13 dan status.
 - [Runbook pemulihan dan monitoring](docs/runbooks/nextcloud-proxmox-recovery.md) — diagnosis, Guest Agent, pengendalian backup, verifikasi dan rollback.
 - [Rencana tindak lanjut](docs/operations/recovery-action-plan.md) — baseline, backup eksternal, upgrade dan acceptance gates.
@@ -25,4 +27,4 @@ Status operasional ditentukan oleh hasil pengukuran terbaru, bukan oleh keberada
 
 - [Adaptive I/O Governor v1.0.1](docs/operations/io-governor-v1.0.1.md) — verified installation, current scope and open QA gates.
 - [V22 Foreground I/O acceptance](docs/operations/v22-foreground-io-qa.md) — proposed live workload QA; results pending.
-- [V23.2 Indexer admission QA](docs/operations/v23.2-indexer-admission-qa.md) — reconcile installed state, natural timer behavior and workload acceptance; live evidence pending.
+- [V23.2 Indexer admission QA](docs/operations/v23.2-indexer-admission-qa.md) — V23.2–V24.6, admission installation and natural skip verified; audit recovery and workload acceptance pending.
