@@ -1,6 +1,6 @@
 # 04 — Roadmap, acceptance checklist dan handoff
 
-**Baseline V27.6 · 17 Desember 2026**
+**Baseline V27.8 · 17 Desember 2026**
 
 [Navigasi utama](../../README.md) · [Inventaris](01-system-overview.md) · [Panduan peran](02-user-admin-guide.md) · [SOP](03-operations-sop.md)
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | G1 Akses dan layanan | PASS pada sampel | HTTP 200, service operasional |
 | G2 Identifikasi bottleneck | PASS | Shared storage I/O terukur; bukan proof semua stall dari satu proses |
-| G3 Pengendalian risiko langsung | PASS | Guard aktif, job gagal dimitigasi, tanpa purge baru |
+| G3 Pengendalian risiko langsung | REVIEW (PASS historis) | Guard V1 kini disabled, risiko delete perlu acceptance ulang; mitigasi backup gagal historis tetap tercatat |
 | G4 Remote management | PASS | QGA komunikasi/exec/telemetry teruji |
 | G5 Stabilitas workload | PARTIAL | Perlu uji production-path upload/download, preview, Office, sync, latency dan overhead |
 | G6 Backup assurance | OPEN | Backup independen, integritas dan restore test |
@@ -47,7 +47,7 @@ Tujuan: anggota dapat menggunakan native Delete ke Deleted files untuk file bias
 - [ ] Pastikan preservation data insiden dan independent restore readiness sebelum memperluas izin.
 - [ ] Pilot kecil identitas produksi yang disetujui, cek queued sync, ukur impact, rollback cepat; perluas hanya setelah acceptance.
 
-Guard V1 tetap berlaku sampai perubahan disetujui. Shadow 100/500 request adalah observasi, bukan batas enforcement V2. Jangan menganggap jumlah request sama dengan jumlah file/descendants.
+Guard V1 dinonaktifkan oleh operator pada V27.8; V2 belum aktif. Rekomendasi pulihkan proteksi V1 jika belum ada kontrol pengganti yang diterima dan backup/pending sync belum aman. Shadow 100/500 request adalah observasi, bukan batas enforcement V2. Jangan menganggap jumlah request sama dengan jumlah file/descendants.
 
 ### V29 — Monitoring recovery dan RBAC
 

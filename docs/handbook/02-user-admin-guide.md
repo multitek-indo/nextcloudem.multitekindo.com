@@ -1,6 +1,6 @@
 # 02 — Panduan penggunaan dan pengelolaan berdasarkan peran
 
-**Baseline V27.6 · 17 Desember 2026**
+**Baseline V27.8 · 17 Desember 2026**
 
 [Navigasi utama](../../README.md) · [Inventaris](01-system-overview.md) · [SOP](03-operations-sop.md)
 
@@ -11,7 +11,7 @@ Role bisnis tidak otomatis memberi hak teknis. Nextcloud memeriksa permission fo
 | Fungsi | Anggota | Manager | Admin/Super Admin |
 |---|---|---|---|
 | Files, upload, edit, share | Sesuai izin | Sesuai izin | Sesuai izin |
-| Delete file aktif | Diblokir Guard untuk anggota terlindungi | Bergantung izin dan membership Guard | Bergantung izin dan kebijakan |
+| Delete file aktif | Sesuai permission native (Guard V1 disabled) | Sesuai permission native | Sesuai permission native |
 | Deleted files / restore | Milik sendiri/yang diizinkan | Sesuai izin | Sesuai izin; recovery khusus lewat operator |
 | Monitoring Anggota | Jangan diberikan akses audit global | Delegasi belum diterima penuh | Activity UI admin PASS |
 | Storage Manager | Bukan dashboard anggota | Denied secara default hingga delegasi teruji | Read-only dashboard |
@@ -29,11 +29,11 @@ Role bisnis tidak otomatis memberi hak teknis. Nextcloud memeriksa permission fo
 4. Buat folder, rename atau edit sesuai izin. Gunakan Share hanya untuk penerima yang berwenang. Untuk data bersama, cek lokasi sebelum memindahkan file agar tidak memutus akses tim.
 5. Jika edit melalui aplikasi Office, simpan lalu buka kembali untuk memastikan perubahan tersimpan. Hubungi Admin jika ada konflik atau timeout.
 
-Fungsi Delete saat ini dibatasi oleh Guard V1 untuk anggota terlindungi. HTTP 403 saat delete pada scope terlindungi adalah perilaku kebijakan yang diharapkan, bukan otomatis kerusakan Nextcloud. Jangan mencoba melewati pembatasan dengan rename/move, memutus akun atau menghapus cache.
+Sejak V27.8 Guard V1 dinonaktifkan oleh operator. Delete mengikuti hak akses native; hasil QA produksi pasca-disable belum diterima. Jika Delete ditolak, cek permission dan kebijakan native, jangan mengubah grup sembarangan. Uji hanya file disposable. Koordinasikan pause dan review queued sync sebelum resume.
 
 ### 2.2 Desktop Sync dan Virtual Files
 
-Desktop client menyelaraskan perubahan folder lokal dengan server. Tombol Delete pada folder sync dapat mengirim DELETE ke server dan memicu perubahan pada perangkat lain. Guard dapat menolak permintaan tersebut; client mungkin menunjukkan error/retry. Untuk menghemat ruang disk PC, gunakan fitur **Free up local space / virtual files** jika tersedia dan telah dipastikan sesuai versi client, bukan Delete. Unlink akun atau selective sync perlu mengikuti prosedur IT; jangan menghapus folder sinkronisasi secara rekursif untuk mengatasi konflik.
+Desktop client menyelaraskan perubahan folder lokal dengan server. Tombol Delete pada folder sync dapat mengirim DELETE ke server dan memicu perubahan pada perangkat lain. Saat Guard aktif, permintaan dapat ditolak dan client mungkin menunjukkan error/retry; setelah disable, antrean lama dapat diproses. Untuk menghemat ruang disk PC, gunakan fitur **Free up local space / virtual files** jika tersedia dan telah dipastikan sesuai versi client, bukan Delete. Unlink akun atau selective sync perlu mengikuti prosedur IT; jangan menghapus folder sinkronisasi secara rekursif untuk mengatasi konflik.
 
 Jika terjadi mass delete atau sync error berulang, hentikan/pause sync pada client terkait dengan arahan Admin, simpan pesan error dan waktu kejadian, jangan mengulangi operasi yang sama.
 
@@ -45,7 +45,7 @@ Jika terjadi mass delete atau sync error berulang, hentikan/pause sync pada clie
 4. Buka lokasi tujuan; periksa nama file, isi, izin dan sync.
 5. Jika file tidak ditemukan, jangan menyimpulkan hilang permanen; laporkan ke Admin untuk pemeriksaan share, retensi dan backup.
 
-QA native personal dan group folder lulus pada fixture terisolasi (V27.5.2–V27.6). Ketersediaan entri tergantung backend, hak akses dan expiry; bukan jaminan semua file yang dihapus di masa lampau masih dapat dipulihkan. Anggota terlindungi belum dapat menghapus file normal sampai Guard V2 diterima.
+QA native personal dan group folder lulus pada fixture terisolasi (V27.5.2–V27.6). Ketersediaan entri tergantung backend, hak akses dan expiry; bukan jaminan semua file yang dihapus di masa lampau masih dapat dipulihkan. Guard V1 kini disabled; izin Delete native berlaku, tetapi proteksi mass delete V2 belum tersedia.
 
 ### 2.4 File Versions
 
