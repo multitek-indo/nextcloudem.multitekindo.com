@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Uji Office per PC | Nextcloud Eka Mulya</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f1f5f7;color:#173148;font:16px/1.5 system-ui,sans-serif}
+main {max-width:1080px;margin:auto;padding:36px 20px}
+header {border-top:4px solid #087665;padding-top:16px}
+header strong {font-size:13px;color:#087665;letter-spacing:.08em}
+h1 {font-size:clamp(26px,4vw,36px);letter-spacing:-.035em;margin:4px 0}
+h2 {font-size:19px;margin:0 0 12px}
+p {margin:6px 0 16px}
+section {background:white;border:1px solid #d9e3e8;border-radius:12px;margin:18px 0;padding:20px}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:12px}
+label,th {font-size:14px;font-weight:600}
+input,select,button {display:block;margin-top:5px;font:inherit;font-weight:400;background:white;border:1px solid #95a9b5;border-radius:6px;padding:10px;width:100%;height:44px;color:inherit}
+button {width:auto;background:#07685b;color:white;font-weight:600;cursor:pointer;padding:8px 16px;border:none}
+button:disabled {opacity:.45;cursor:default}
+:focus-visible {outline:3px solid #0099c5;outline-offset:2px}
+.actions {display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+small {display:block;color:#445e72;font-size:14px}
+#timing {margin-top:15px}
+#summary {padding:12px;background:#e3f4f1;border-left:4px solid #087665;font-weight:600}
+#summary.warn {background:#fff0db;border-color:#ae5300}
+.scroll {overflow:auto}
+table {border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
+th,td {border-bottom:1px solid #dce5ea;padding:9px 12px 9px 0}
+tr.failed {color:#933500}
+@media print {body {background:white} main {padding:0} form,.actions,header p {display:none} section {padding:10px} table {font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<strong>NEXTCLOUD EKA MULYA · PENCATATAN LOKAL</strong>
+<h1>Uji Office per PC</h1>
+<p>Satu lembar untuk satu periode dan jenis dokumen. Ukur dari klik sampai editor bisa dipakai. Gunakan salinan uji terpisah. Hentikan uji tambahan jika ada gangguan.</p>
+</header>
+<noscript>Formulir ini memerlukan JavaScript lokal.</noscript>
+<form id="form" autocomplete="off">
+<section>
+<h2>1. Tentukan cakupan</h2>
+<div class="grid">
+<label>Tanggal WIB<input type="date" id="date" required></label>
+<label>Periode<select id="period" required><option value="">Pilih</option><option>Sepi</option><option>Sibuk</option><option>Insiden</option></select></label>
+<label>Format<select id="format" required><option value="">Pilih</option><option>XLSX</option><option>DOCX</option><option>PPTX</option><option>ODS</option><option>ODT</option><option>ODP</option><option>Lain</option></select></label>
+<label>Jumlah PC<input type="number" id="target" min="1" max="9999" required></label>
+</div>
+</section>
+<section>
+<h2>2. Catat satu percobaan</h2>
+<p>Nomori PC dari 1 sampai jumlah PC. Gunakan nomor yang sama di semua periode. Jangan masukkan identitas perangkat, pengguna, atau nama berkas.</p>
+<div class="grid">
+<label>Nomor PC<input id="pc" type="number" min="1" required></label>
+<label>Waktu mulai WIB<input id="clock" type="time" step="1" required></label>
+<label>Browser<select id="browser" required><option value="">Pilih</option><option>Chrome</option><option>Edge</option><option>Firefox</option><option>Safari</option><option>Lain</option></select></label>
+<label>Jalur<select id="route" required><option value="">Pilih</option><option>LAN</option><option>Wi-Fi</option><option>Jarak jauh</option><option>Lain</option></select></label>
+<label>Hasil<select id="result" required>
+<option value="">Pilih hasil</option><option value="OK">Penanda terbukti</option>
+<option>Files gagal</option><option>Editor gagal</option><option>Simpan gagal</option>
+<option>Buka ulang gagal</option><option>Penanda hilang</option><option>Belum pasti</option>
+</select></label>
+</div>
+
+<div class="grid" id="timing">
+<label>Files (detik)<input type="number" id="files" min="0.01" step="0.01"></label>
+<label>Buka editor (detik)<input type="number" id="open" min="0.01" step="0.01"></label>
+<label>Simpan ke server (detik)<input type="number" id="save" min="0.01" step="0.01"></label>
+<label>Buka ulang (detik)<input type="number" id="reopen" min="0.01" step="0.01"></label>
+</div>
+<div class="actions"><button>Tambah hasil</button><small>Isi waktu hanya untuk tahap yang selesai. Pilih sukses setelah penanda tersimpan di server dan terbaca kembali.</small></div>
+</section>
+</form>
+<section>
+<h2>3. Periksa cakupan dan simpan</h2>
+<p id="summary" role="status">Belum ada hasil.</p>
+<div class="scroll"><table>
+<thead><tr><th>PC</th><th>WIB</th><th>Browser</th><th>Jalur</th><th>Files</th><th>Buka</th><th>Simpan</th><th>Ulang</th><th>Hasil</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<div class="actions"><button id="export" disabled>Simpan CSV privat</button><small>Data hanya di tab ini. Unduh sebelum memuat ulang atau menutup tab. Semua durasi dalam detik.</small></div>
+</section>
+<small>Formulir ini tidak menghubungi Nextcloud. Konfirmasi hasil melalui sesi baru atau salinan dari server. Cakupan lengkap masih memerlukan evaluasi latensi dan beban.</small>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const rows = [];
+const scope = ["date", "period", "format", "target"];
+const durations = ["files", "open", "save", "reopen"];
+const values = ids => ids.map(id => $(id).value);
+const result = $("result");
+$("target").oninput = () => { $("pc").max = $("target").value; };
+const completed = {"Files gagal":0, "Editor gagal":1, "Simpan gagal":2, "Buka ulang gagal":3};
+result.onchange = () => durations.forEach((id, index) => {
+  $(id).required = result.value === "OK";
+  $(id).disabled = index >= (completed[result.value] ?? durations.length);
+  if ($(id).disabled) $(id).value = "";
+});
+$("form").onsubmit = event => {
+  event.preventDefault();
+  if (Number($("pc").value) > Number($("target").value)) return;
+  if (result.value === "OK" && durations.some(id => !$(id).value)) return;
+  const pc = Number($("pc").value);
+  if (!Number.isInteger(pc) || pc < 1) return;
+  const times = durations.map(id => $(id).value ? Number($(id).value) : "");
+  const row = [pc, ...values(["clock","browser","route"]), ...times, result.value];
+  rows.push(row);
+  scope.forEach(id => { $(id).disabled = true; });
+  const tr = $("rows").insertRow();
+  for (const cell of row) tr.insertCell().textContent = cell === "" ? "—" : cell;
+  if (result.value !== "OK") tr.className = "failed";
+  const n = new Set(rows.map(r => r[0])).size;
+  const issues = rows.filter(r => r[8] !== "OK").length;
+  const opened = rows.map(r => r[5]).filter(Boolean).sort((a,b) => a-b);
+  const mid = Math.floor(opened.length/2);
+  const median = !opened.length ? null : opened.length % 2 ? opened[mid] : (opened[mid-1]+opened[mid])/2;
+  const timing = opened.length ? " · Median buka " + median.toFixed(2) + " dtk · Maks. " + opened[opened.length-1].toFixed(2) + " dtk dari " + opened.length + " catatan" : "";
+  $("summary").textContent = values(scope.slice(0,3)).join(" · ") + " · " + n + "/" + $("target").value +
+    " PC tercatat · " + rows.length + " percobaan · " + issues + " gagal/belum pasti" + timing;
+  $("summary").classList.toggle("warn", issues > 0 || n < Number($("target").value));
+  $("export").disabled = false;
+  for (const id of ["pc","clock","result",...durations]) $(id).value = "";
+  result.onchange();
+  $("pc").focus();
+};
+$("export").onclick = () => {
+  const csv = ["date_wib,period,format,target,pc,time_wib,browser,route,files_s,open_s,save_s,reopen_s,result",
+    ...rows.map(row => [...values(scope), ...row].join(","))].join("\r\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  link.download = "office-" + values(scope.slice(0,3)).join("-") + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+</script>
+</body>
+</html>

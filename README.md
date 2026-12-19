@@ -6,6 +6,18 @@ Portal acuan pengelolaan Nextcloud, keamanan data, monitoring anggota, kapasitas
 
 > Repository ini berisi dokumentasi, bukan paket deployment. Status di bawah adalah bukti terakhir yang tercatat, bukan monitoring real-time. Jangan menerapkan perubahan produksi hanya karena terdapat perintah atau rancangan di dokumen.
 
+## Prioritas produksi · 19 Desember 2026
+
+**Pengguna sudah bisa membuka dokumen kembali.** Setelah gangguan 17 dan 19 Desember, operator menghentikan jadwal indexer audit lama dan menonaktifkan autostart. Dua pemeriksaan menunjukkan disabled pada disk dan inactive pada runtime. Jangan ulangi stop atau disable. Laporan indeks lama bisa tertinggal.
+
+Pada 19 Desember, PSI I/O full avg10 guest mencapai 95,01% saat Collabora gagal dimuat. Sampel sesudah mitigasi menunjukkan 1,86%. Waktu tunggu I/O merupakan penjelasan terkuat. Indexer yang berulang kali timeout diduga ikut membebani storage bersama. Kontribusi masing-masing proses belum terukur.
+
+**G5 PARTIAL.** [Verifikasi simpan dan buka ulang di tiap PC](docs/runbooks/office/README.md#verifikasi-terpisah) serta [pemeriksaan setelah boot terjadwal](docs/runbooks/office/README.md#mencegah-jadwal-kembali-saat-reboot) masih terbuka. [Lihat bukti dan batas mitigasi](docs/incidents/2026-12-19-office-browser-review.md#hasil-penahanan-timer). Ringkasan versi lama di bawah bersifat historis. Cocokkan status Guard dengan [laporan operator di PR #14](https://github.com/multitek-indo/nextcloudem.multitekindo.com/pull/14) sebelum mengandalkan proteksi Delete.
+
+1. [Baca kronologi, penyebab yang mungkin dan prioritas tindakan](docs/incidents/2026-12-19-office-browser-review.md).
+2. [Ikuti runbook Office](docs/runbooks/office/README.md) untuk pemeriksaan host/guest dan [lembar uji PC offline](docs/runbooks/office/office-client.html).
+3. [Catat hasil agregat di Issue #15](https://github.com/multitek-indo/nextcloudem.multitekindo.com/issues/15). Simpan CSV dan bukti mentah secara privat.
+
 ## Mulai dari sini
 
 | Dokumen | Untuk siapa | Isi |
@@ -23,7 +35,7 @@ Portal acuan pengelolaan Nextcloud, keamanan data, monitoring anggota, kapasitas
 - Guard V1 masih memblokir penghapusan anggota produksi; Guard V2 belum aktif.
 - Monitoring Anggota: Activity admin teruji; Security Collector aktif pada bukti terakhir; indeks Audit Log legacy ditahan sementara dan perlu dipulihkan.
 - Storage Manager (MSLM) terpasang dalam mode read-only; quota coverage parsial, host telemetry transport teruji, RBAC/browser acceptance belum lengkap.
-- Adaptive I/O Governor V1.0.2 (profil 20/30) terakhir terverifikasi; operator melaporkan respons melambat dan meminta rollback ke V1.0.1 (10/20), hasil eksekusi belum diterima. Admission aktif pada baseline; monitoring kapasitas host serta cron native teruji. Reklamasi thin pool belum dibuktikan.
+- Riwayat Governor V1.0.2 (20/30) disusul laporan state V1.0.1 pada 19 Desember. Validasi executable dan timer tetap diperlukan. Admission aktif pada baseline; monitoring kapasitas host serta cron native teruji. Reklamasi thin pool belum dibuktikan.
 - Backup independen, rekonsiliasi insiden, dan disaster recovery masih terbuka.
 
 ## Dokumentasi teknis dan histori

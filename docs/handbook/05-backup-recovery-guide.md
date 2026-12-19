@@ -97,7 +97,7 @@ Backup source, configuration dan permission export harus cocok dengan versi yang
 
 ### Legacy SQLite index
 
-File DB dengan hot rollback journal harus diperlakukan sebagai satu scope pemulihan; salinan mentah saat writer aktif belum tentu konsisten. Pertahankan HOLD dan bukti, jangan membuka indeks immutable, hapus journal, recreate DB atau menyalin DB/journal acak. Lakukan recovery native pada copy setelah quiescence dan backup yang memadai, cek integritas, review before live recovery. Indeks legacy bukan database utama Nextcloud.
+File DB dengan hot rollback journal harus diperlakukan sebagai satu scope pemulihan; salinan mentah saat writer aktif belum tentu konsisten. Periksa [status timer aktual](../runbooks/office/README.md#status-indexer-dan-governor) dan pastikan HOLD yang disetujui serta writer benar-benar berhenti sebelum recovery. Jaga bukti, jangan membuka indeks immutable, menghapus journal, membuat ulang DB atau menyalin DB/journal acak. Lakukan recovery native pada copy setelah quiescence dan backup yang memadai, cek integritas, review before live recovery. Indeks legacy bukan database utama Nextcloud.
 
 ## 6. Backup data/VM independen
 

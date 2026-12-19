@@ -78,7 +78,7 @@ Buka Monitoring Anggota pada navigasi jika akun berwenang. Pilih sumber yang ses
 | Siapa memicu aktivitas file? | Activity | Filter actor dan rentang waktu |
 | Siapa terdampak? | Activity | Filter affected user; bukan actor |
 | Percobaan delete/move dan marker Guard? | Security Requests | Kelompok request; periksa coverage dan freshness |
-| Riwayat audit lama? | Audit Log | Sedang HOLD/stale; jangan gunakan angka nol sebagai bukti aman |
+| Riwayat audit lama? | Audit Log | Indeks bisa tertinggal setelah timeout. Jangan gunakan angka nol sebagai bukti aman |
 | Export laporan? | Fitur export yang diizinkan | Verifikasi scope, pagination, interval; jangan ekspor ke kanal publik |
 
 Contoh investigasi: tentukan waktu dan affected user, cari actor terkait, bandingkan request marker dengan hasil HTTP serta keadaan objek/trash, lalu simpan bukti privat. Jangan menyimpulkan jumlah file dari jumlah request atau Activity records.
@@ -100,8 +100,9 @@ Pemulihan file yang user tidak dapat akses harus mengikuti otorisasi dan scope y
 | Delete ditolak | Cek membership/permission dan Guard, bukan disable Guard |
 | File hilang | Pause sync client terkait, simpan waktu, cek Deleted files/Versions dan laporan Admin |
 | Upload/download lambat | Catat ukuran, durasi, client dan jalur akses; operator cek PSI, storage dan jaringan |
+| Office gagal dibuka atau simpan belum pasti | Pertahankan tab berisi pekerjaan, jangan ulangi simpan. Laporkan jam WIB, tahap dan kode error. IT mengikuti [runbook Office per PC](../runbooks/office/README.md). |
 | Edit/PDF/foto tidak tampil | Catat client, versi, error; uji file disposable, jangan ubah konfigurasi global |
-| Monitoring kosong | Cek freshness, legacy HOLD dan collector terpisah |
+| Monitoring kosong | Cek waktu pembaruan, timeout indexer dan collector terpisah |
 | Storage Manager tidak tampil | Cek role, navigation dan akses; jangan membuka delegasi sebelum RBAC PASS |
 | Notifikasi tidak muncul | Belum ada delivery otomatis teruji; cek journal/dashboard dan laporkan manual |
 

@@ -53,7 +53,7 @@ Gunakan hasil secara lokal; redact identitas dan alamat sebelum berbagi. HTTP 20
 | Job | Jadwal/trigger terdokumentasi | Status/arti |
 |---|---|---|
 | I/O Governor | ~30 detik setelah inactive | Aktif; state dan kernel cap |
-| Legacy monitoring indexer | 5 menit historis | Runtime HOLD; masih enabled, reboot dapat rearm |
+| Legacy monitoring indexer | 5 menit sejak boot dan 5 menit setelah service nonaktif, akurasi 30 detik | 19 Desember operator memastikan disabled/inactive dua kali. [Verifikasi pada boot terjadwal berikutnya](../runbooks/office/README.md#mencegah-jadwal-kembali-saat-reboot) |
 | Independent Security Collector | Timer incremental | Aktif pada checkpoint terakhir; cek jadwal aktual |
 | MSLM quota collector | 15 menit, dua user per batch | Bounded, dapat defer |
 | MSLM Shadow | 15 menit | Smoke PASS; natural/browser QA masih terbuka |
@@ -67,7 +67,7 @@ Oneshot inactive setelah success normal. Timer enabled bukan bukti reboot accept
 
 ## 4. I/O Governor dan admission
 
-Gunakan state dan journal terbaru, bandingkan dengan PSI. Profil terakhir terverifikasi V1.0.2: PROTECT 20%, CRITICAL 30%; admission 5% dan recovery 5%/10 samples tetap. Operator meminta rollback 10/20 setelah merasakan perlambatan; hasil rollback belum diterima. Gunakan [runbook rollback Governor](../runbooks/io-governor-rollback.md), bukan mengasumsikan state telah berubah. Lihat [inventaris](01-system-overview.md) dan [histori](../incidents/2026-12-17-io-and-audit-index.md).
+Gunakan state dan journal terbaru, bandingkan dengan PSI. Pada 19 Desember 12.21 WIB timer aktif, checksum cocok dengan V1.0.1 (10/20). State CRITICAL kembali low 0 sesudah low 5 pada 12.14. Setelah autostart indexer dinonaktifkan, avg60 guest 1,48%, Governor masih CRITICAL dengan low 5. Jangan memaksa NORMAL atau menyalakan indexer untuk tes. Lihat [runbook Governor](../runbooks/io-governor-rollback.md). Jangan mengulang rollback. Admission <5% dan pemulihan 10 sampel rendah tetap berlaku pada kedua profil terdokumentasi. Lihat [inventaris](01-system-overview.md) dan [histori](../incidents/2026-12-17-io-and-audit-index.md).
 
 - NORMAL: pekerjaan tambahan masih harus melewati gate.
 - PROTECT/CRITICAL: kurangi pekerjaan tambahan, pertahankan user workload.
@@ -94,13 +94,15 @@ Guest free space ≠ free pool. Native trash dan versions masih menggunakan blok
 
 Periksa hasil job, backlog/gaps, freshness, roster coverage dan UI sesuai peran. Bandingkan actor dan affected user pada Activity. Marker Guard tidak otomatis membuktikan semua DELETE final gagal; gunakan bukti hasil request dan keadaan file. Jangan membandingkan jumlah Activity dengan jumlah file unik tanpa rekonsiliasi.
 
-Legacy index HOLD: error SQLite 776 adalah read-only rollback diperlukan, bukan bukti pasti corruption. Pertahankan DB dan journal berpasangan, jangan hapus sidecar atau rebuild. Recovery terpisah harus memverifikasi writer quiescence, backup, trial recovery pada copy, integritas, lalu native rollback yang disetujui. Prosedur lama yang mengasumsikan timer aktif tidak berlaku langsung karena HOLD. Raw audit dan independent collector dipertahankan.
+Error SQLite 776 historis mengindikasikan perlunya rollback oleh SQLite. Kerusakan permanen belum terbukti. Pertahankan DB dan journal berpasangan, jangan hapus sidecar atau rebuild. Recovery terpisah harus memverifikasi writer quiescence, backup, trial recovery pada copy, integritas, lalu native rollback yang disetujui. Periksa ulang [timer dan writer](../runbooks/office/README.md#status-indexer-dan-governor) sebelum recovery. Timer aktif atau status failed tidak memberi jaminan writer sudah berhenti. Raw audit dan independent collector dipertahankan.
 
 MSLM: periksa status PARTIAL/DEFERRED/STALE, cakupan dan timestamp. Shadow OBSERVED dengan gaps bukan bukti coverage lengkap. Tidak ada automatic enforcement di Shadow. Jangan mengaktifkan delegasi Manager sampai backend negative RBAC, scope dan direct URL/export diuji.
 
 ## 7. Runbook keputusan insiden
 
 ### A. User lambat atau timeout
+
+Untuk gangguan Office, dahulukan [runbook browser dan pengukuran host/guest](../runbooks/office/README.md) serta [rekonstruksi 17 Desember pukul 16.00](../incidents/2026-12-19-office-browser-review.md). Ambil bukti pasif saat gejala terjadi. Tunda uji tambahan pada langkah 5 sampai tekanan stabil dan tidak ada penyimpanan yang meragukan.
 
 1. Catat waktu, operasi, ukuran dan client; uji endpoint lokal dasar, lalu akses produksi normal yang berwenang.
 2. Bandingkan PSI host/guest, iostat latency/queue jika alat tersedia, RAM available dan swap-in/out, kapasitas pool.
