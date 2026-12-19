@@ -6,7 +6,7 @@ Gunakan saat dokumen gagal dibuka, lambat, atau perubahan belum pasti tersimpan.
 
 ## Penanganan darurat
 
-**Timer sudah ditahan pada sampel 12.27.19 WIB.** Lanjutkan ke [verifikasi pemulihan](#verifikasi-terpisah). Gunakan bagian tindakan darurat hanya jika timer kembali aktif.
+**Timer ditahan pada sampel 12.27.19 dan tetap inactive pukul 12.30.51 WIB.** Lanjutkan ke [verifikasi pemulihan](#verifikasi-terpisah). Gunakan bagian tindakan darurat hanya jika timer kembali aktif.
 
 **Gangguan 19 Desember sekitar 12.20–12.22 WIB.** Browser gagal memuat Collabora. PSI full avg10 guest mencapai 95,01%. Checksum Governor cocok dengan V1.0.1. Jangan ulangi rollback, melakukan scan atau memulai ulang Nextcloud, database atau CODE. Biarkan tab yang memuat perubahan belum tersimpan tetap terbuka. Hentikan uji tambahan.
 
@@ -97,30 +97,49 @@ PY
 
 ### Mencegah jadwal kembali saat reboot
 
-Penahanan sementara berakhir saat boot apabila timer enabled dan dipicu lagi. Setelah respons server stabil, pertimbangkan menonaktifkan autostart timer saja melalui perubahan berizin. Tinjau `systemctl cat monitoringanggota-index.timer` dan `systemctl list-dependencies --reverse monitoringanggota-index.timer` secara privat. Simpan status, unit, drop-in dan daftar tautan enablement semula. Periksa `Also=`, alias, tautan manual dan pemicu lain. Jangan menerapkan perubahan ini jika ada unit tambahan atau hubungan yang belum jelas.
+**Konfirmasi 19 Desember, 12.30.51 WIB.** Timer masih inactive. Konfigurasi operator hanya menunjukkan `WantedBy=timers.target` untuk instalasi, tanpa `Also=`. Pemicu `OnBootSec=5min` dan `OnUnitInactiveSec=5min` memakai toleransi 30 detik. Menahan autostart mencegah aktivasi melalui tautan boot standar. Langkah ini tidak mengurangi beban saat ini karena timer sudah berhenti. Trigger manual atau unit lain masih dapat mengaktifkannya.
 
-**Pemeriksaan lokal sebelum perubahan.** Tunggu hingga beban stabil. Blok ini hanya membaca unit yang ditargetkan. Periksa hasil di server dan jangan unggah unit mentah atau alamat internal.
+**Dampak dan prasyarat.** Tunggu respons guest stabil. Pertahankan audit mentah dan Security Collector independen. Laporan Audit Log legacy akan tertinggal. Tetapkan pemilik dan waktu review backlog. Pastikan tidak ada perubahan unit bersamaan. Gunakan hanya pada guest yang benar dengan konfigurasi standar yang telah ditinjau. Periksa dan simpan status awal, konfigurasi dan symlink secara privat. Untuk pemeriksaan lokal gunakan `systemctl cat monitoringanggota-index.timer` dan `systemctl list-dependencies --reverse monitoringanggota-index.timer`. Jika terdapat alias, `Also=`, symlink tambahan buatan manual atau hubungan yang belum jelas, hentikan di tahap HOLD runtime dan review. Perintah disable dapat menghapus tautan manual dan turut menonaktifkan unit yang disebut dalam `Also=`.
+
+**Perubahan autostart setelah disetujui.** Blok untuk Bash berikut memeriksa status timer, target tautan standar dan proses writer. Hanya perubahan konfigurasi boot yang dilakukan. Verifikasi status di disk terpisah dari status aktif. Tidak menggunakan `--now`, tidak memuat ulang manager dan tidak memulai timer.
 
 ```bash
 (
 set -eu
-export SYSTEMD_PAGER=cat LC_ALL=C
+export LC_ALL=C SYSTEMD_PAGER=cat
 T=monitoringanggota-index.timer
-systemctl show "$T" -p Id -p ActiveState -p UnitFileState -p Triggers \
-  -p WantedBy -p RequiredBy -p BoundBy -p UpheldBy -p NeedDaemonReload
-systemctl show monitoringanggota-index.service \
-  -p ActiveState -p MainPID -p ControlPID -p TriggeredBy
-systemctl cat "$T"
-systemctl list-dependencies --reverse --plain --no-pager "$T"
-ls -l "/etc/systemd/system/timers.target.wants/$T"
+S=monitoringanggota-index.service
+LINK=/etc/systemd/system/timers.target.wants/$T
+test "$(systemctl show "$T" -p ActiveState --value)" = inactive
+test "$(systemctl show "$T" -p Triggers --value)" = "$S"
+test "$(systemctl show "$T" -p NeedDaemonReload --value)" = no
+case "$(systemctl show "$S" -p ActiveState --value)" in
+    inactive|failed) ;;
+    *) echo REVIEW_WRITER; exit 1 ;;
+esac
+test "$(systemctl show "$S" -p MainPID --value)" = 0
+test "$(systemctl show "$S" -p ControlPID --value)" = 0
+test "$(systemctl --root=/ is-enabled "$T")" = enabled
+test -L "$LINK"
+test "$(readlink -e "$LINK")" = "/etc/systemd/system/$T"
+unit=$(systemctl cat "$T")
+if grep -Eq '^[[:space:]]*(Also|Alias|RequiredBy|UpheldBy)[[:space:]]*=' <<<"$unit"; then
+    echo REVIEW_INSTALL
+    exit 1
+fi
+systemctl --no-reload disable "$T"
+test ! -L "$LINK"
+test "$(systemctl --root=/ is-enabled "$T" || true)" = disabled
+test "$(systemctl show "$T" -p ActiveState --value)" = inactive
+echo TIMER_DISABLED_ON_DISK_AND_INACTIVE
 )
 ```
 
-Jika unit memiliki `Also=`, tautan nonstandar, jalur aktivasi tambahan, perubahan belum dimuat, atau informasi hilang, pertahankan HOLD sementara dan minta review. Tinjau juga symlink manual lain di konfigurasi systemd. `disable` dapat menghapus lebih banyak tautan daripada yang dibuat ulang oleh `enable` dan ikut menonaktifkan unit pada `Also=`. Menonaktifkan autostart tidak diperlukan untuk menurunkan beban saat ini karena timer sudah inactive.
+Jika blok berhenti, cek ulang status pada disk serta runtime. Jangan langsung mengulang. Status `disabled` dan `inactive` masing-masing dapat menghasilkan exit code nonnol saat diperiksa dengan is-enabled dan is-active. Dengan `--no-reload`, dependensi yang dimuat systemd bisa masih mencerminkan konfigurasi lama hingga reload terencana atau boot. Verifikasi ulang pada boot terjadwal berikutnya tanpa reboot khusus. Jangan menilai mitigasi dari keluaran disable saja.
 
-Apabila konfigurasi standar hanya menggunakan tautan timer tersendiri, writer sudah berhenti dan timer inactive, operator dapat menjalankan `systemctl disable monitoringanggota-index.timer` tanpa `--now`. Verifikasi `ActiveState=inactive` dan `UnitFileState=disabled` sekarang dan pada boot terjadwal berikutnya. Jangan reboot untuk pengujian. Disable tidak memblokir start manual atau semua dependensi. Tunjuk pemilik dan waktu tinjau backlog. Tetap pastikan audit mentah dan collector independen berfungsi.
+**Rollback konfigurasi boot.** Hanya setelah recovery indeks, perbaikan writer, pengujian serta persetujuan. Untuk unit standar yang awalnya enabled, jalankan `systemctl --no-reload enable monitoringanggota-index.timer` lalu periksa `systemctl --root=/ is-enabled monitoringanggota-index.timer` dan tautan asli. Timer tetap perlu diverifikasi inactive. Untuk melanjutkan eksekusi, lakukan review terpisah terhadap admission, jam sepi dan risiko catch-up. Mengaktifkan timer ketika batas `OnBootSec` sudah lewat dapat segera memicu service.
 
-Setelah pemulihan indeks serta perbaikan writer disetujui dan diuji, pulihkan hanya enablement awal. Untuk konfigurasi standar yang semula enabled, gunakan `systemctl enable monitoringanggota-index.timer` tanpa `--now` dan cek tautan. Tinjau potensi catch-up serta admission sebelum memulai timer kembali. [Dokumentasi unit timer](https://man7.org/linux/man-pages/man5/systemd.timer.5.html) · [Dampak disable dan enable](https://man7.org/linux/man-pages/man1/systemctl.1.html)
+[Aturan timer](https://man7.org/linux/man-pages/man5/systemd.timer.5.html) · [Dampak disable, enable dan no-reload](https://man7.org/linux/man-pages/man1/systemctl.1.html)
 
 ## Ketika ada keluhan
 

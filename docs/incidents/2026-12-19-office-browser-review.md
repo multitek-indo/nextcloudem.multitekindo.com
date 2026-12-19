@@ -20,8 +20,25 @@ Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gag
 | Setelah stop, pembacaan pertama | 71,11% | 87,76% | 60,19% |
 | Setelah stop, pembacaan kedua | 8,80% | 51,44% | 54,53% |
 | 12.27.19 WIB | 4,88% | 41,89% | 52,25% |
+| 12.29.12 WIB | 18,07% | 32,43% | 44,39% |
+| 12.29.22 WIB | 8,73% | 28,08% | 43,03% |
+| 12.30.51 WIB | 0,75% | 8,36% | 32,53% |
 
 Waktu dua pembacaan pertama setelah stop tidak tercetak. Jarak antarsampel dan laju perubahan aktual belum diketahui. Rata-rata pendek turun lebih dahulu. Kenaikan sementara avg60 dan avg300 masih dapat mencerminkan stall sebelumnya. Nilai avg60 46,25% pada state Governor dan 41,89% pada /proc diambil terpisah. Mode CRITICAL, low 0 masih sesuai dengan avg60 tinggi. Perbedaan angka tersebut tidak membuktikan error atau kebutuhan reset.
+
+### Pemeriksaan lanjutan 12.30.51 WIB
+
+Status terakhir timer tetap inactive. Status enabled terakhir dilihat pada pemeriksaan awal setelah stop. Pada 12.30.51 operator memeriksa is-active saja. Belum ada bukti disable. Governor CRITICAL, avg60 pada state 8,94%, low 0. Sampel /proc avg60 8,36% masih di atas ambang pemulihan. Kenaikan kembali avg10 ke 18,07% pukul 12.29.12 menunjukkan perlunya pengamatan lebih panjang. Tidak ada bukti indexer memulai putaran baru dalam interval ini.
+
+Estimasi stall dari [PSI full total](https://docs.kernel.org/accounting/psi.html) menggunakan selisih mikrodetik dibagi durasi antartimestamp. Timestamp shell dibulatkan ke detik dan dicetak sebelum pembacaan, sehingga hasil berupa perkiraan. Jangan menafsirkan angka sebagai utilisasi disk atau persentase request gagal.
+
+| Interval WIB | Durasi nominal | Tambahan full stall | Persentase waktu |
+|---|---:|---:|---:|
+| 12.27.19–12.29.12 | 113 dtk | 30,016334 dtk | 26,56% |
+| 12.29.12–12.29.22 | 10 dtk | 0,509010 dtk | 5,09% |
+| 12.29.22–12.30.51 | 89 dtk | 3,553147 dtk | 3,99% |
+
+Operator mengonfirmasi timer terpasang dengan OnBootSec=5min, OnUnitInactiveSec=5min, AccuracySec=30s, Unit menunjuk service indexer dan WantedBy=timers.target. Hanya timers.target terlihat sebagai dependensi balik langsung. Tidak terlihat Also= pada konfigurasi yang diberikan. Aktivasi **timer** 09.33.08 dan jadwal **service** adalah dua peristiwa berbeda. Jeda nominal lima menit dihitung sejak boot atau sejak unit target nonaktif. Waktu proses, penundaan dan admission memengaruhi jarak eksekusi. Jangan mengasumsikan timeout terjadi setiap lima menit.
 
 **Kesimpulan.** Tren membaik setelah proses utama berakhir dan jadwal ditahan. Perintah stop kedua menemukan timer sudah inactive. Belum bisa memisahkan efek berakhirnya writer, perubahan beban lain dan pencegahan trigger berikutnya. Jangan menjalankan kembali writer untuk pembuktian. Audit mentah dan collector independen perlu dicek terpisah. Laporan indeks legacy dapat tertinggal.
 
