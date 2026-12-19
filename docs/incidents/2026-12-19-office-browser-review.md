@@ -12,6 +12,10 @@ Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gag
 
 ## Hasil penahanan timer
 
+**Pembaruan terakhir 19 Desember setelah 12.30.51 WIB.** Operator menjalankan disable dengan opsi --no-reload pada timer indexer legacy. Tautan standar timers.target dihapus. Dua pemeriksaan berurutan menunjukkan disabled pada disk dan inactive saat berjalan. Waktu persis perintah tidak tercetak. Konfigurasi autostart dan status saat itu terverifikasi. Status sesudah boot berikutnya dan hasil buka, simpan serta buka ulang Office masih terbuka.
+
+Pada pengamatan ini, Governor V1.0.1 mencatat CRITICAL, avg60 1,57%, low 5 dan batas 10/6 IOPS untuk slice batch. Nilai avg60 guest 1,48% mendukung tren membaik. Dalam kebijakan yang terdokumentasi, perlu lima sampel rendah berturut-turut lagi jika penghitung tidak kembali nol. Tidak ada bukti bahwa mode sudah NORMAL. Jangan mengulang disable, mengaktifkan writer atau me-restart layanan untuk validasi.
+
 **19 Desember 2026, 12.27.19 WIB (05.27.19 UTC).** Operator menghentikan timer legacy pada guest. Dua pemeriksaan menunjukkan timer inactive namun masih enabled, service failed dengan hasil timeout, MainPID dan ControlPID nol. Pada 12.27.19 timer tetap inactive dan kedua PID tetap nol. Penahanan jadwal terverifikasi. Tanggal dan waktu exit service yang tepat tidak tersedia. Hasil ini belum membuktikan integritas indeks, ketiadaan proses turunan atau keberhasilan membuka dokumen.
 
 | Pengamatan berurutan | PSI full avg10 | avg60 | avg300 |
@@ -23,12 +27,13 @@ Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gag
 | 12.29.12 WIB | 18,07% | 32,43% | 44,39% |
 | 12.29.22 WIB | 8,73% | 28,08% | 43,03% |
 | 12.30.51 WIB | 0,75% | 8,36% | 32,53% |
+| Setelah disable, tanpa timestamp | 1,86% | 1,48% | 15,15% |
 
 Waktu dua pembacaan pertama setelah stop tidak tercetak. Jarak antarsampel dan laju perubahan aktual belum diketahui. Rata-rata pendek turun lebih dahulu. Kenaikan sementara avg60 dan avg300 masih dapat mencerminkan stall sebelumnya. Nilai avg60 46,25% pada state Governor dan 41,89% pada /proc diambil terpisah. Mode CRITICAL, low 0 masih sesuai dengan avg60 tinggi. Perbedaan angka tersebut tidak membuktikan error atau kebutuhan reset.
 
 ### Pemeriksaan lanjutan 12.30.51 WIB
 
-Status terakhir timer tetap inactive. Status enabled terakhir dilihat pada pemeriksaan awal setelah stop. Pada 12.30.51 operator memeriksa is-active saja. Belum ada bukti disable. Governor CRITICAL, avg60 pada state 8,94%, low 0. Sampel /proc avg60 8,36% masih di atas ambang pemulihan. Kenaikan kembali avg10 ke 18,07% pukul 12.29.12 menunjukkan perlunya pengamatan lebih panjang. Tidak ada bukti indexer memulai putaran baru dalam interval ini.
+Pada 12.30.51 operator memeriksa is-active saja dan timer masih inactive. Bukti disable diperoleh sesudah sampel ini. Governor CRITICAL, avg60 pada state 8,94%, low 0. Sampel /proc avg60 8,36% masih di atas ambang pemulihan. Kenaikan kembali avg10 ke 18,07% pukul 12.29.12 menunjukkan perlunya pengamatan lebih panjang. Tidak ada bukti indexer memulai putaran baru dalam interval ini.
 
 Estimasi stall dari [PSI full total](https://docs.kernel.org/accounting/psi.html) menggunakan selisih mikrodetik dibagi durasi antartimestamp. Timestamp shell dibulatkan ke detik dan dicetak sebelum pembacaan, sehingga hasil berupa perkiraan. Jangan menafsirkan angka sebagai utilisasi disk atau persentase request gagal.
 
@@ -42,7 +47,7 @@ Operator mengonfirmasi timer terpasang dengan OnBootSec=5min, OnUnitInactiveSec=
 
 **Kesimpulan.** Tren membaik setelah proses utama berakhir dan jadwal ditahan. Perintah stop kedua menemukan timer sudah inactive. Belum bisa memisahkan efek berakhirnya writer, perubahan beban lain dan pencegahan trigger berikutnya. Jangan menjalankan kembali writer untuk pembuktian. Audit mentah dan collector independen perlu dicek terpisah. Laporan indeks legacy dapat tertinggal.
 
-**Keputusan berikutnya.** Pertahankan HOLD. Periksa [tren dan hasil uji satu salinan](../runbooks/office/README.md#verifikasi-terpisah). Jika kondisi stabil, tindak lanjuti [autostart sebelum reboot berikutnya](../runbooks/office/README.md#mencegah-jadwal-kembali-saat-reboot). Jangan nyatakan Office pulih tanpa bukti buka, simpan dan buka ulang. Status G5 tetap PARTIAL.
+**Keputusan berikutnya.** Pertahankan HOLD. Periksa [tren dan hasil uji satu salinan](../runbooks/office/README.md#verifikasi-terpisah). Periksa kembali [autostart saat boot terjadwal berikutnya](../runbooks/office/README.md#mencegah-jadwal-kembali-saat-reboot). Jangan nyatakan Office pulih tanpa bukti buka, simpan dan buka ulang. Status G5 tetap PARTIAL.
 
 ## Gangguan berulang pada 19 Desember sekitar 12.20–12.22 WIB
 
@@ -108,7 +113,7 @@ Pada kebijakan terdokumentasi, recovery memerlukan sepuluh sampel berurutan di b
 
 | Prioritas | Tindakan dan pemilik | Bukti sebelum dinyatakan efektif |
 |---|---|---|
-| P0 · operator | Pertahankan HOLD sementara timer legacy. Evaluasi status enabled sebelum reboot berikutnya. Jaga audit mentah dan Security Collector independen. | Timer benar-benar inactive, writer berhenti alami, freshness collector diperiksa. Tampilkan keterlambatan dashboard. Jika jadwal aktif kembali, eskalasi untuk penahanan timer terkontrol. |
+| P0 · operator | Pertahankan HOLD timer legacy. Verifikasi ulang disabled/inactive saat boot terjadwal berikutnya. Jaga audit mentah dan Security Collector independen. | Timer benar-benar inactive, writer berhenti alami, freshness collector diperiksa. Tampilkan keterlambatan dashboard. Jika jadwal aktif kembali, eskalasi untuk penahanan timer terkontrol. |
 | P0 · operator | Lindungi Files, WebDAV, editor, PHP, DB, Redis dan proxy. Di jam kerja tunda batch tambahan yang berat, jadwalkan agar tidak tumpang tindih dengan sync besar, backup atau restore. | Bandingkan jam sibuk dengan beban serupa, catat kegagalan dan waktu buka/simpan. Hindari batas global VM. Pertahankan preservasi darurat, cron native dan layanan pengguna. |
 | P0 · admin | Tinjau bukti historis selagi masih tersimpan dan lakukan uji per PC sesuai runbook. Verifikasi ulang kapasitas host dan backup independen. | Hasil log dengan zona waktu, jumlah PC teruji/target, integritas perubahan setelah buka ulang, statistik host dan guest. |
 | P1 · pemelihara job | Untuk pekerjaan opsional yang terbukti berat, terapkan satu per satu batas batch, satu job aktif, checkpoint transaksi pendek, pemeriksaan ulang di antara batch dan jeda saat tekanan naik. Uji di luar produksi, catat backlog dan rollback. | Pastikan keanggotaan cgroup proses yang berjalan dan perubahan io.stat. Uji defer, resume tanpa duplikasi dan waktu eksekusi di bawah timeout. DB/PHP yang melayani request dapat berada di luar slice. |
@@ -122,7 +127,7 @@ Bandingkan checksum dan state dengan [runbook Governor](../runbooks/io-governor-
 
 ### Urutan perubahan yang disarankan
 
-1. **Sekarang.** Pantau dampak HOLD yang sudah terverifikasi, uji satu salinan setelah kondisi stabil dan periksa arsip 15.44–16.15 WIB sebelum rotasi. Tinjau perubahan khusus autostart untuk mencegah timer kembali aktif saat boot selama recovery. Simpan status enabled/active semula, tetapkan pemilik dan tanggal tinjau backlog. Pemulihan timer memerlukan persetujuan setelah integritas DB, backup dan uji writer lulus.
+1. **Sekarang.** Pantau dampak HOLD yang sudah terverifikasi, uji satu salinan setelah kondisi stabil dan periksa arsip 15.44–16.15 WIB sebelum rotasi. Simpan bukti perubahan dari enabled/active ke disabled/inactive. Tetapkan pemilik dan waktu tinjau backlog. Pemulihan timer memerlukan persetujuan setelah integritas DB, backup dan uji writer lulus.
 2. **Hari kerja berikutnya.** Gunakan 15.30–16.30 WIB sebagai periode pengamatan awal karena mencakup kedua timeout. Hindari pekerjaan berat opsional selama periode ini dan jam kerja lainnya. Bandingkan dengan pagi tanpa mengubah profil. Jika keluhan berulang saat slice sepi, dahulukan log Office dan antrean di luar slice.
 3. **Perubahan terbatas.** Bila ada bukti beban tambahan yang berimpit, geser satu job ke waktu sepi. Periksa hasil pada jam sibuk berikutnya, umur backlog dan ketepatan backup. Kembalikan perubahan terjadwal terakhir bila berdampak buruk sesuai rencana yang disetujui. Jangan mengaktifkan kembali writer rusak sebagai uji pembanding.
 4. **Peringatan dini yang diusulkan.** Pisahkan alarm kegagalan simpan atau timeout multi-PC dari alarm infrastruktur. Tunda batch opsional segera bila admission menolak. Eskalasi jika full avg60 host atau guest ≥5% pada dua pemeriksaan berurutan berjarak satu menit, atau latensi pengguna melampaui target. Gunakan satu notifikasi per kejadian dan catat pemulihan setelah operasi nyata berhasil. Ini usulan awal untuk diuji dengan baseline. Belum ada alarm atau timer baru.

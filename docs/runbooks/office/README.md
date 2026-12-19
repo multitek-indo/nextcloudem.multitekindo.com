@@ -6,7 +6,7 @@ Gunakan saat dokumen gagal dibuka, lambat, atau perubahan belum pasti tersimpan.
 
 ## Penanganan darurat
 
-**Timer ditahan pada sampel 12.27.19 dan tetap inactive pukul 12.30.51 WIB.** Lanjutkan ke [verifikasi pemulihan](#verifikasi-terpisah). Gunakan bagian tindakan darurat hanya jika timer kembali aktif.
+**Operator sudah menahan timer dan menonaktifkan autostart.** Dua pemeriksaan menunjukkan disabled/inactive. Jangan ulangi stop atau disable. Lanjutkan ke [verifikasi pemulihan](#verifikasi-terpisah). Gunakan bagian tindakan darurat hanya jika timer kembali aktif.
 
 **Gangguan 19 Desember sekitar 12.20–12.22 WIB.** Browser gagal memuat Collabora. PSI full avg10 guest mencapai 95,01%. Checksum Governor cocok dengan V1.0.1. Jangan ulangi rollback, melakukan scan atau memulai ulang Nextcloud, database atau CODE. Biarkan tab yang memuat perubahan belum tersimpan tetap terbuka. Hentikan uji tambahan.
 
@@ -44,11 +44,12 @@ echo TIMER_INACTIVE_VERIFY_WRITER
 
 ### Verifikasi terpisah
 
-**Checkpoint 19 Desember 12.27.19 WIB.** Operator telah menghentikan timer. Jangan mengulang bagian stop bila status masih inactive. Gunakan pemeriksaan berikut untuk mengamati pemulihan. Status failed/timeout dengan kedua PID nol menyimpan bukti kegagalan sebelumnya. Jangan melakukan reset-failed untuk mengubah tampilan.
+**Checkpoint 19 Desember.** Operator telah menghentikan timer dan menonaktifkan autostart. Pada sampel terakhir, avg10/avg60 sudah di bawah 5%, tetapi Governor masih CRITICAL, low 5. Jika dibutuhkan, gunakan pemeriksaan baca-saja berikut. Status failed/timeout dengan kedua PID nol menyimpan bukti kegagalan sebelumnya. Jangan melakukan reset-failed untuk mengubah tampilan.
 
 ```bash
 TZ=Asia/Jakarta date -Is
-systemctl show monitoringanggota-index.timer -p ActiveState -p UnitFileState
+systemctl --root=/ is-enabled monitoringanggota-index.timer || true
+systemctl show monitoringanggota-index.timer -p ActiveState
 systemctl show monitoringanggota-index.service -p ActiveState -p Result \
   -p MainPID -p ControlPID -p ExecMainExitTimestamp
 cat /proc/pressure/io
@@ -97,7 +98,9 @@ PY
 
 ### Mencegah jadwal kembali saat reboot
 
-**Konfirmasi 19 Desember, 12.30.51 WIB.** Timer masih inactive. Konfigurasi operator hanya menunjukkan `WantedBy=timers.target` untuk instalasi, tanpa `Also=`. Pemicu `OnBootSec=5min` dan `OnUnitInactiveSec=5min` memakai toleransi 30 detik. Menahan autostart mencegah aktivasi melalui tautan boot standar. Langkah ini tidak mengurangi beban saat ini karena timer sudah berhenti. Trigger manual atau unit lain masih dapat mengaktifkannya.
+**Perubahan sudah dilakukan pada 19 Desember.** Operator mengonfirmasi disabled/inactive dua kali setelah 12.30.51 WIB. Jangan menjalankan ulang blok perubahan pada kondisi ini. Saat boot terjadwal berikutnya, gunakan [verifikasi baca-saja](#verifikasi-terpisah) setelah melewati pemicu awal lima menit beserta toleransinya. Periksa jurnal boot untuk memastikan tidak ada pemicu lain. Hindari reboot khusus untuk pengujian.
+
+**Dasar keputusan.** Pada 12.30.51 WIB timer sudah inactive. Konfigurasi operator hanya menunjukkan `WantedBy=timers.target` untuk instalasi, tanpa `Also=`. Pemicu `OnBootSec=5min` dan `OnUnitInactiveSec=5min` memakai toleransi 30 detik. Menahan autostart mencegah aktivasi melalui tautan boot standar. Langkah ini tidak mengurangi beban saat ini karena timer sudah berhenti. Trigger manual atau unit lain masih dapat mengaktifkannya.
 
 **Dampak dan prasyarat.** Tunggu respons guest stabil. Pertahankan audit mentah dan Security Collector independen. Laporan Audit Log legacy akan tertinggal. Tetapkan pemilik dan waktu review backlog. Pastikan tidak ada perubahan unit bersamaan. Gunakan hanya pada guest yang benar dengan konfigurasi standar yang telah ditinjau. Periksa dan simpan status awal, konfigurasi dan symlink secara privat. Untuk pemeriksaan lokal gunakan `systemctl cat monitoringanggota-index.timer` dan `systemctl list-dependencies --reverse monitoringanggota-index.timer`. Jika terdapat alias, `Also=`, symlink tambahan buatan manual atau hubungan yang belum jelas, hentikan di tahap HOLD runtime dan review. Perintah disable dapat menghapus tautan manual dan turut menonaktifkan unit yang disebut dalam `Also=`.
 

@@ -53,7 +53,7 @@ Gunakan hasil secara lokal; redact identitas dan alamat sebelum berbagi. HTTP 20
 | Job | Jadwal/trigger terdokumentasi | Status/arti |
 |---|---|---|
 | I/O Governor | ~30 detik setelah inactive | Aktif; state dan kernel cap |
-| Legacy monitoring indexer | 5 menit sejak boot dan 5 menit setelah service nonaktif, akurasi 30 detik | 19 Desember 12.30 WIB timer inactive, autostart terakhir enabled. [Tinjau penahanan lintas boot](../runbooks/office/README.md#mencegah-jadwal-kembali-saat-reboot) |
+| Legacy monitoring indexer | 5 menit sejak boot dan 5 menit setelah service nonaktif, akurasi 30 detik | 19 Desember operator memastikan disabled/inactive dua kali. [Verifikasi pada boot terjadwal berikutnya](../runbooks/office/README.md#mencegah-jadwal-kembali-saat-reboot) |
 | Independent Security Collector | Timer incremental | Aktif pada checkpoint terakhir; cek jadwal aktual |
 | MSLM quota collector | 15 menit, dua user per batch | Bounded, dapat defer |
 | MSLM Shadow | 15 menit | Smoke PASS; natural/browser QA masih terbuka |
@@ -67,7 +67,7 @@ Oneshot inactive setelah success normal. Timer enabled bukan bukti reboot accept
 
 ## 4. I/O Governor dan admission
 
-Gunakan state dan journal terbaru, bandingkan dengan PSI. Pada 19 Desember 12.21 WIB timer aktif, checksum cocok dengan V1.0.1 (10/20). State CRITICAL kembali low 0 sesudah low 5 pada 12.14. Masih low 0 pada 12.30 WIB, avg60 guest 8,36%. Jangan memaksa NORMAL atau menyalakan indexer untuk tes. Lihat [runbook Governor](../runbooks/io-governor-rollback.md). Jangan mengulang rollback. Admission <5% dan pemulihan 10 sampel rendah tetap berlaku pada kedua profil terdokumentasi. Lihat [inventaris](01-system-overview.md) dan [histori](../incidents/2026-12-17-io-and-audit-index.md).
+Gunakan state dan journal terbaru, bandingkan dengan PSI. Pada 19 Desember 12.21 WIB timer aktif, checksum cocok dengan V1.0.1 (10/20). State CRITICAL kembali low 0 sesudah low 5 pada 12.14. Setelah autostart indexer dinonaktifkan, avg60 guest 1,48%, Governor masih CRITICAL dengan low 5. Jangan memaksa NORMAL atau menyalakan indexer untuk tes. Lihat [runbook Governor](../runbooks/io-governor-rollback.md). Jangan mengulang rollback. Admission <5% dan pemulihan 10 sampel rendah tetap berlaku pada kedua profil terdokumentasi. Lihat [inventaris](01-system-overview.md) dan [histori](../incidents/2026-12-17-io-and-audit-index.md).
 
 - NORMAL: pekerjaan tambahan masih harus melewati gate.
 - PROTECT/CRITICAL: kurangi pekerjaan tambahan, pertahankan user workload.
