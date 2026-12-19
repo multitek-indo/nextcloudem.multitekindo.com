@@ -10,6 +10,23 @@ Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gag
 
 **Dugaan terkuat adalah lonjakan waktu tunggu I/O pada VM Nextcloud saat membuka dokumen.** Waktu keluhan berimpit dengan lonjakan PSI dan timeout berulang indexer audit lama. Indexer layak diisolasi dari jam produksi. Data yang ada belum menentukan apakah indexer memicu tekanan, ikut melambat karenanya, atau keduanya. Kegagalan jalur editor masih perlu diperiksa. Audit ini tidak memiliki akses langsung ke host, guest, log Office atau browser client.
 
+## Hasil penahanan timer
+
+**19 Desember 2026, 12.27.19 WIB (05.27.19 UTC).** Operator menghentikan timer legacy pada guest. Dua pemeriksaan menunjukkan timer inactive namun masih enabled, service failed dengan hasil timeout, MainPID dan ControlPID nol. Pada 12.27.19 timer tetap inactive dan kedua PID tetap nol. Penahanan jadwal terverifikasi. Tanggal dan waktu exit service yang tepat tidak tersedia. Hasil ini belum membuktikan integritas indeks, ketiadaan proses turunan atau keberhasilan membuka dokumen.
+
+| Pengamatan berurutan | PSI full avg10 | avg60 | avg300 |
+|---|---:|---:|---:|
+| Rangkaian saat gagal memuat Office | 95,01% | 76,80% | 30,61% |
+| Setelah stop, pembacaan pertama | 71,11% | 87,76% | 60,19% |
+| Setelah stop, pembacaan kedua | 8,80% | 51,44% | 54,53% |
+| 12.27.19 WIB | 4,88% | 41,89% | 52,25% |
+
+Waktu dua pembacaan pertama setelah stop tidak tercetak. Jarak antarsampel dan laju perubahan aktual belum diketahui. Rata-rata pendek turun lebih dahulu. Kenaikan sementara avg60 dan avg300 masih dapat mencerminkan stall sebelumnya. Nilai avg60 46,25% pada state Governor dan 41,89% pada /proc diambil terpisah. Mode CRITICAL, low 0 masih sesuai dengan avg60 tinggi. Perbedaan angka tersebut tidak membuktikan error atau kebutuhan reset.
+
+**Kesimpulan.** Tren membaik setelah proses utama berakhir dan jadwal ditahan. Perintah stop kedua menemukan timer sudah inactive. Belum bisa memisahkan efek berakhirnya writer, perubahan beban lain dan pencegahan trigger berikutnya. Jangan menjalankan kembali writer untuk pembuktian. Audit mentah dan collector independen perlu dicek terpisah. Laporan indeks legacy dapat tertinggal.
+
+**Keputusan berikutnya.** Pertahankan HOLD. Periksa [tren dan hasil uji satu salinan](../runbooks/office/README.md#verifikasi-terpisah). Jika kondisi stabil, tindak lanjuti [autostart sebelum reboot berikutnya](../runbooks/office/README.md#mencegah-jadwal-kembali-saat-reboot). Jangan nyatakan Office pulih tanpa bukti buka, simpan dan buka ulang. Status G5 tetap PARTIAL.
+
 ## Gangguan berulang pada 19 Desember sekitar 12.20–12.22 WIB
 
 **Dampak terkonfirmasi pada browser.** Pengguna kembali gagal membuka dokumen. Pesan antarmuka menyebut pemuatan Nextcloud Office (Collabora) gagal. Waktu klik, jenis kegagalan di server editor, jumlah PC dan pemulihan belum terukur. Identitas, URL, nama berkas dan tangkapan layar tetap privat.
@@ -18,13 +35,13 @@ Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gag
 |---|---|---|
 | 09.29.32 → 09.33.08 | Boot guest lalu timer legacy memasuki active 3 menit 36 detik kemudian. Unit enabled. | HOLD sementara 17 Desember tidak bertahan. Urutan konsisten dengan aktivasi setelah boot. Pemicu persis belum diketahui. |
 | 11.31.04, 11.44.08, 11.57.22, 12.10.34 | Empat waktu timeout unik pada boot ini. Setiap waktu muncul dua kali dalam hasil filter. | Kegagalan berulang berjarak 13 menit 4 detik, 13 menit 14 detik dan 13 menit 12 detik. Jangan hitung delapan insiden atau menyimpulkan periode timer dari selisih ini. |
-| 12.20.41–12.20.43 | Timer memicu service yang sedang activating dengan PID utama, tanpa timestamp keluar. | Result success saat proses masih berjalan tidak membuktikan penyelesaian. Hasil run ini belum diketahui. |
+| 12.20.41–12.20.43 | Timer memicu service yang sedang activating dengan PID utama, tanpa timestamp keluar. | Result success saat proses masih berjalan tidak membuktikan penyelesaian. Sampel setelah HOLD menunjukkan timeout tanpa waktu exit. |
 | 12.21.42 dan pembacaan sesudahnya | Timer Governor aktif, checksum cocok dengan V1.0.1. State CRITICAL, low 0, full avg60 29,0%, limit state 10/6 IOPS. Kemudian /proc menunjukkan full avg10/60/300 95,01/76,80/30,61% dan some avg10 97,63%. | Tekanan I/O guest sangat tinggi. Output diambil berurutan selama lebih dari satu menit. Jangan menyamakan waktu state dan /proc, atau menganggap low 5 dari 12.14 terus naik. |
 | Counter slice | Dua lapisan blok memperlihatkan total byte identik dan jumlah operasi hampir sama. | Angka kumulatif tidak boleh dijumlahkan antar-layer. Perlu delta per interval pada satu perangkat dan pengamatan host untuk atribusi. |
 
-**Keputusan P0.** [Tahan jadwal legacy saja](../runbooks/office/README.md#penanganan-darurat) bila dependensi aman. Biarkan writer yang sudah dimulai keluar alami sesuai timeout yang berlaku. Catat waktu timer inactive dan waktu PID nol secara terpisah. Jangan melakukan rollback ulang, restart editor atau menghapus journal. Satu sampel dengan indexer aktif dan stall berat memperkuat prioritas isolasi, namun belum membuktikan penyebab tunggal.
+**Keputusan P0 saat insiden.** Operator telah [menahan jadwal legacy](../runbooks/office/README.md#penanganan-darurat). Pertahankan bukti kegagalan. Jangan melakukan rollback ulang, restart editor atau menghapus journal. Satu sampel dengan indexer aktif dan stall berat memperkuat prioritas isolasi, namun belum membuktikan penyebab tunggal.
 
-**Bukti yang masih dibutuhkan.** Bandingkan kondisi sebelum dan sesudah HOLD, terutama 15–30 menit yang mencakup dua interval kegagalan historis. Catat PSI, antrean host/guest, timer, proses serta keberhasilan membuka dokumen. Jika tekanan menetap tanpa writer, fokus ke storage host dan proses lainnya. Bila tekanan pulih tetapi Office tetap gagal, cocokkan log WOPI, Collabora dan proxy pada 12.18–12.26 WIB (05.18–05.26 UTC). Belum ada konfirmasi eksekusi mitigasi dari checkpoint ini.
+**Bukti yang masih dibutuhkan.** Bandingkan kondisi sebelum dan sesudah HOLD, terutama 30 menit yang mencakup sekitar dua interval kegagalan historis. Catat PSI, antrean host/guest, timer, proses serta keberhasilan membuka dokumen. Jika tekanan menetap tanpa writer, fokus ke storage host dan proses lainnya. Bila tekanan pulih tetapi Office tetap gagal, cocokkan log WOPI, Collabora dan proxy pada 12.18–12.26 WIB (05.18–05.26 UTC).
 
 ## Bukti sebelumnya pada 19 Desember pukul 12.14.54 WIB
 
@@ -74,7 +91,7 @@ Pada kebijakan terdokumentasi, recovery memerlukan sepuluh sampel berurutan di b
 
 | Prioritas | Tindakan dan pemilik | Bukti sebelum dinyatakan efektif |
 |---|---|---|
-| P0 · operator | Verifikasi timestamp, dependensi dan PID. Ajukan HOLD sementara khusus timer legacy selama recovery belum aman. Jaga audit mentah dan Security Collector independen. | Timer benar-benar inactive, writer berhenti alami, freshness collector diperiksa. Tampilkan keterlambatan dashboard. Jika jadwal aktif kembali, eskalasi untuk penahanan timer terkontrol. |
+| P0 · operator | Pertahankan HOLD sementara timer legacy. Evaluasi status enabled sebelum reboot berikutnya. Jaga audit mentah dan Security Collector independen. | Timer benar-benar inactive, writer berhenti alami, freshness collector diperiksa. Tampilkan keterlambatan dashboard. Jika jadwal aktif kembali, eskalasi untuk penahanan timer terkontrol. |
 | P0 · operator | Lindungi Files, WebDAV, editor, PHP, DB, Redis dan proxy. Di jam kerja tunda batch tambahan yang berat, jadwalkan agar tidak tumpang tindih dengan sync besar, backup atau restore. | Bandingkan jam sibuk dengan beban serupa, catat kegagalan dan waktu buka/simpan. Hindari batas global VM. Pertahankan preservasi darurat, cron native dan layanan pengguna. |
 | P0 · admin | Tinjau bukti historis selagi masih tersimpan dan lakukan uji per PC sesuai runbook. Verifikasi ulang kapasitas host dan backup independen. | Hasil log dengan zona waktu, jumlah PC teruji/target, integritas perubahan setelah buka ulang, statistik host dan guest. |
 | P1 · pemelihara job | Untuk pekerjaan opsional yang terbukti berat, terapkan satu per satu batas batch, satu job aktif, checkpoint transaksi pendek, pemeriksaan ulang di antara batch dan jeda saat tekanan naik. Uji di luar produksi, catat backlog dan rollback. | Pastikan keanggotaan cgroup proses yang berjalan dan perubahan io.stat. Uji defer, resume tanpa duplikasi dan waktu eksekusi di bawah timeout. DB/PHP yang melayani request dapat berada di luar slice. |
@@ -88,7 +105,7 @@ Bandingkan checksum dan state dengan [runbook Governor](../runbooks/io-governor-
 
 ### Urutan perubahan yang disarankan
 
-1. **Sekarang.** Pisahkan pemicu baru dari writer yang sudah berjalan, verifikasi HOLD dan periksa arsip 15.44–16.15 WIB sebelum rotasi. Jika HOLD berakhir setiap reboot, ajukan perubahan khusus untuk mencegah timer itu aktif kembali selama recovery. Simpan status enabled/active semula, tetapkan pemilik dan tanggal tinjau backlog. Pemulihan timer memerlukan persetujuan setelah integritas DB, backup dan uji writer lulus.
+1. **Sekarang.** Pantau dampak HOLD yang sudah terverifikasi, uji satu salinan setelah kondisi stabil dan periksa arsip 15.44–16.15 WIB sebelum rotasi. Tinjau perubahan khusus autostart untuk mencegah timer kembali aktif saat boot selama recovery. Simpan status enabled/active semula, tetapkan pemilik dan tanggal tinjau backlog. Pemulihan timer memerlukan persetujuan setelah integritas DB, backup dan uji writer lulus.
 2. **Hari kerja berikutnya.** Gunakan 15.30–16.30 WIB sebagai periode pengamatan awal karena mencakup kedua timeout. Hindari pekerjaan berat opsional selama periode ini dan jam kerja lainnya. Bandingkan dengan pagi tanpa mengubah profil. Jika keluhan berulang saat slice sepi, dahulukan log Office dan antrean di luar slice.
 3. **Perubahan terbatas.** Bila ada bukti beban tambahan yang berimpit, geser satu job ke waktu sepi. Periksa hasil pada jam sibuk berikutnya, umur backlog dan ketepatan backup. Kembalikan perubahan terjadwal terakhir bila berdampak buruk sesuai rencana yang disetujui. Jangan mengaktifkan kembali writer rusak sebagai uji pembanding.
 4. **Peringatan dini yang diusulkan.** Pisahkan alarm kegagalan simpan atau timeout multi-PC dari alarm infrastruktur. Tunda batch opsional segera bila admission menolak. Eskalasi jika full avg60 host atau guest ≥5% pada dua pemeriksaan berurutan berjarak satu menit, atau latensi pengguna melampaui target. Gunakan satu notifikasi per kejadian dan catat pemulihan setelah operasi nyata berhasil. Ini usulan awal untuk diuji dengan baseline. Belum ada alarm atau timer baru.

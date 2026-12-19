@@ -6,6 +6,8 @@ Gunakan saat dokumen gagal dibuka, lambat, atau perubahan belum pasti tersimpan.
 
 ## Penanganan darurat
 
+**Timer sudah ditahan pada sampel 12.27.19 WIB.** Lanjutkan ke [verifikasi pemulihan](#verifikasi-terpisah). Gunakan bagian tindakan darurat hanya jika timer kembali aktif.
+
 **Gangguan 19 Desember sekitar 12.20–12.22 WIB.** Browser gagal memuat Collabora. PSI full avg10 guest mencapai 95,01%. Checksum Governor cocok dengan V1.0.1. Jangan ulangi rollback, melakukan scan atau memulai ulang Nextcloud, database atau CODE. Biarkan tab yang memuat perubahan belum tersimpan tetap terbuka. Hentikan uji tambahan.
 
 ### Tahan pemicu jadwal tanpa menghentikan proses
@@ -42,6 +44,8 @@ echo TIMER_INACTIVE_VERIFY_WRITER
 
 ### Verifikasi terpisah
 
+**Checkpoint 19 Desember 12.27.19 WIB.** Operator telah menghentikan timer. Jangan mengulang bagian stop bila status masih inactive. Gunakan pemeriksaan berikut untuk mengamati pemulihan. Status failed/timeout dengan kedua PID nol menyimpan bukti kegagalan sebelumnya. Jangan melakukan reset-failed untuk mengubah tampilan.
+
 ```bash
 TZ=Asia/Jakarta date -Is
 systemctl show monitoringanggota-index.timer -p ActiveState -p UnitFileState
@@ -56,9 +60,63 @@ cat /proc/pressure/io
 4. **Jika PSI tetap tinggi**, bandingkan host dan guest dengan [sampel pasif](office_io.py) sesuai panduan di bawah. Ingat bahwa device mapper dan disk di bawahnya bisa mencatat I/O yang sama. **Jika stabil tetapi Office masih gagal**, periksa Files dan unduhan pembanding lalu cocokkan log editor, WOPI, SSL, proxy dan batas worker pada waktu gagal. Jangan melonggarkan validasi TLS.
 5. **Setelah stabil**, coba satu salinan uji kecil di tab baru. Verifikasi simpan penanda dan buka ulang setelah konfirmasi server. Catat hasil di [Issue #15](https://github.com/multitek-indo/nextcloudem.multitekindo.com/issues/15) secara agregat. Lanjutkan QA per PC secara bertahap.
 
+### Membedakan kendala saat ini dari riwayat stall
+
+Untuk pemeriksaan cepat, ambil satu interval pasif sepuluh detik pada guest. Tidak perlu Python tambahan jika sudah memakai [office_io.py](office_io.py) dengan device yang benar. Persentase interval dihitung dari selisih counter full dalam mikrodetik dan durasi aktual. Periksa bersama avg10 dan avg60. Satu interval ringan tidak menutup insiden.
+
+```bash
+python3 -I -B - <<'PY'
+import time
+from pathlib import Path
+
+def sample():
+    text = Path('/proc/pressure/io').read_text()
+    row = next(s for s in text.splitlines() if s.startswith('full '))
+    fields = dict(pair.split('=', 1) for pair in row.split()[1:])
+    return time.monotonic_ns(), int(fields['total']), row
+
+try:
+    t0, u0, before = sample()
+    print(before, flush=True)
+    time.sleep(10)
+    t1, u1, after = sample()
+    print(after)
+    if t1 <= t0 or not 0 <= (u1-u0)*1000 <= t1-t0:
+        raise ValueError
+    print(f"full_interval={(u1-u0)*100000/(t1-t0):.2f}% seconds={(t1-t0)/1e9:.2f}")
+except (OSError, ValueError, KeyError, StopIteration):
+    raise SystemExit("PSI_UNKNOWN")
+PY
+```
+
+- **Interval rendah, avg60 masih tinggi** — lanjutkan observasi ringan, pertahankan HOLD dan jangan memaksa Governor NORMAL. Pastikan state diperbarui. Hitungan pemulihan dimulai setelah sampel rata-rata 60 detik memenuhi ambang, bukan saat timer dihentikan.
+- **Interval tetap tinggi atau kembali naik saat timer inactive dan PID nol** — cek antrean host, VM lain dan proses guest pada interval yang sama sesuai panduan di bawah. Jangan fokus hanya pada indexer.
+- **Aktivitas pengguna kembali lancar** — konfirmasi satu dokumen uji di sesi baru sesudah kondisi stabil. Catat hasil bersama waktu dan PSI. Untuk verifikasi pascainsiden 19 Desember, gunakan pengamatan alami 30 menit agar mencakup sekitar dua selang timeout historis.
+
+[Definisi avg10, avg60, avg300 dan total](https://docs.kernel.org/accounting/psi.html)
+
 ### Mencegah jadwal kembali saat reboot
 
 Penahanan sementara berakhir saat boot apabila timer enabled dan dipicu lagi. Setelah respons server stabil, pertimbangkan menonaktifkan autostart timer saja melalui perubahan berizin. Tinjau `systemctl cat monitoringanggota-index.timer` dan `systemctl list-dependencies --reverse monitoringanggota-index.timer` secara privat. Simpan status, unit, drop-in dan daftar tautan enablement semula. Periksa `Also=`, alias, tautan manual dan pemicu lain. Jangan menerapkan perubahan ini jika ada unit tambahan atau hubungan yang belum jelas.
+
+**Pemeriksaan lokal sebelum perubahan.** Tunggu hingga beban stabil. Blok ini hanya membaca unit yang ditargetkan. Periksa hasil di server dan jangan unggah unit mentah atau alamat internal.
+
+```bash
+(
+set -eu
+export SYSTEMD_PAGER=cat LC_ALL=C
+T=monitoringanggota-index.timer
+systemctl show "$T" -p Id -p ActiveState -p UnitFileState -p Triggers \
+  -p WantedBy -p RequiredBy -p BoundBy -p UpheldBy -p NeedDaemonReload
+systemctl show monitoringanggota-index.service \
+  -p ActiveState -p MainPID -p ControlPID -p TriggeredBy
+systemctl cat "$T"
+systemctl list-dependencies --reverse --plain --no-pager "$T"
+ls -l "/etc/systemd/system/timers.target.wants/$T"
+)
+```
+
+Jika unit memiliki `Also=`, tautan nonstandar, jalur aktivasi tambahan, perubahan belum dimuat, atau informasi hilang, pertahankan HOLD sementara dan minta review. Tinjau juga symlink manual lain di konfigurasi systemd. `disable` dapat menghapus lebih banyak tautan daripada yang dibuat ulang oleh `enable` dan ikut menonaktifkan unit pada `Also=`. Menonaktifkan autostart tidak diperlukan untuk menurunkan beban saat ini karena timer sudah inactive.
 
 Apabila konfigurasi standar hanya menggunakan tautan timer tersendiri, writer sudah berhenti dan timer inactive, operator dapat menjalankan `systemctl disable monitoringanggota-index.timer` tanpa `--now`. Verifikasi `ActiveState=inactive` dan `UnitFileState=disabled` sekarang dan pada boot terjadwal berikutnya. Jangan reboot untuk pengujian. Disable tidak memblokir start manual atau semua dependensi. Tunjuk pemilik dan waktu tinjau backlog. Tetap pastikan audit mentah dan collector independen berfungsi.
 

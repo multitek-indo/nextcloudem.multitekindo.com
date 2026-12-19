@@ -53,7 +53,7 @@ Gunakan hasil secara lokal; redact identitas dan alamat sebelum berbagi. HTTP 20
 | Job | Jadwal/trigger terdokumentasi | Status/arti |
 |---|---|---|
 | I/O Governor | ~30 detik setelah inactive | Aktif; state dan kernel cap |
-| Legacy monitoring indexer | 5 menit historis | 19 Desember timer aktif setelah boot, empat timeout unik. [Penanganan darurat](../runbooks/office/README.md#penanganan-darurat) |
+| Legacy monitoring indexer | 5 menit historis | 19 Desember 12.27 WIB HOLD runtime terkonfirmasi, tetap enabled. [Verifikasi pasca-HOLD dan autostart](../runbooks/office/README.md#verifikasi-terpisah) |
 | Independent Security Collector | Timer incremental | Aktif pada checkpoint terakhir; cek jadwal aktual |
 | MSLM quota collector | 15 menit, dua user per batch | Bounded, dapat defer |
 | MSLM Shadow | 15 menit | Smoke PASS; natural/browser QA masih terbuka |
@@ -67,7 +67,7 @@ Oneshot inactive setelah success normal. Timer enabled bukan bukti reboot accept
 
 ## 4. I/O Governor dan admission
 
-Gunakan state dan journal terbaru, bandingkan dengan PSI. Pada 19 Desember 12.21 WIB timer aktif, checksum cocok dengan V1.0.1 (10/20). State CRITICAL kembali low 0 sesudah low 5 pada 12.14. Lihat [runbook Governor](../runbooks/io-governor-rollback.md). Jangan mengulang rollback. Admission <5% dan pemulihan 10 sampel rendah tetap berlaku pada kedua profil terdokumentasi. Lihat [inventaris](01-system-overview.md) dan [histori](../incidents/2026-12-17-io-and-audit-index.md).
+Gunakan state dan journal terbaru, bandingkan dengan PSI. Pada 19 Desember 12.21 WIB timer aktif, checksum cocok dengan V1.0.1 (10/20). State CRITICAL kembali low 0 sesudah low 5 pada 12.14. Masih low 0 pada 12.27 WIB. Jangan memaksa NORMAL atau menyalakan indexer untuk tes. Lihat [runbook Governor](../runbooks/io-governor-rollback.md). Jangan mengulang rollback. Admission <5% dan pemulihan 10 sampel rendah tetap berlaku pada kedua profil terdokumentasi. Lihat [inventaris](01-system-overview.md) dan [histori](../incidents/2026-12-17-io-and-audit-index.md).
 
 - NORMAL: pekerjaan tambahan masih harus melewati gate.
 - PROTECT/CRITICAL: kurangi pekerjaan tambahan, pertahankan user workload.

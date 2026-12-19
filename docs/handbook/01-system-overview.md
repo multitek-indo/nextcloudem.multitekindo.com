@@ -59,14 +59,14 @@ Diagram konseptual, bukan urutan hook API yang dijamin. Monitoring tidak berada 
 | Native versions expiration | AKTIF | Cron personal dan group terverifikasi; versi lama tidak dijamin tersedia selamanya |
 | Activity Database | QA PASS admin | Pelaku, affected user, aktivitas, pagination/export batch; scope role dan seluruh export belum lulus |
 | Admin audit log | AKTIF terakhir diperiksa | Pencatatan native dipertahankan, terpisah dari indeks legacy |
-| Legacy Audit Log index | PARTIAL | 19 Desember, empat waktu timeout unik setelah boot. Run baru mulai 12.20.41 WIB. Verifikasi HOLD, recovery SQLite dan freshness |
+| Legacy Audit Log index | HOLD | 19 Desember 12.27 WIB, timer inactive/enabled, service failed/timeout dan kedua PID nol. Autostart, recovery SQLite dan freshness masih terbuka |
 | Security Requests Collector V2 | AKTIF terakhir diperiksa | Incremental log → SQLite independen; request ID, metode, client dan marker Guard; UI/RBAC belum lengkap |
 | Smart Protection Shadow V27.2 | QA PASS | Analisis bounded window, agregat WATCH/HIGH; observasi saja, bukan enforcement |
 | MSLM read-only dashboard V27.1 | AKTIF | Admin melihat cached quota, guest filesystem dan ringkasan kapasitas |
 | MSLM quota sampling | PARTIAL | Maksimum dua akun per siklus 15 menit; coverage terakhir yang dikonfirmasi 2/16; deferral dapat membuat data stale |
 | MSLM host telemetry | QA PASS transport | Host aggregate via QGA; penerimaan/tampilan browser belum dikonfirmasi |
 | Recycle capacity baseline | PARTIAL | One-shot bounded walk; belum merupakan inventory berkala lengkap |
-| Adaptive I/O Governor | PARTIAL | 19 Desember 12.21 WIB checksum V1.0.1 cocok, timer aktif, mode CRITICAL. Efektivitas terhadap Office belum terbukti |
+| Adaptive I/O Governor | PARTIAL | 19 Desember, checksum V1.0.1 cocok. Pada 12.27 WIB CRITICAL, low 0. Uji Office setelah HOLD belum tercatat |
 | Batch admission | AKTIF | Gate sebelum pekerjaan dimulai, bukan pembatalan in-flight atau lock sepanjang semua job |
 | Proxmox capacity monitor V1.0 | AKTIF | Thin-pool metadata tiap 15 menit, journal severity; pengiriman notifikasi eksternal belum ada |
 | QEMU Guest Agent | QA PASS | Ping/exec/telemetry berhasil; backup freeze/thaw dan reboot regression belum lulus |
