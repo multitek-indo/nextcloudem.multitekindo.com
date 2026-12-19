@@ -4,6 +4,66 @@
 
 Gunakan saat dokumen gagal dibuka, lambat, atau perubahan belum pasti tersimpan. Langkah diagnostik pasif dapat dilakukan ketika ada keluhan. Uji tulis hanya pada salinan khusus dan saat kondisi stabil. Alat di direktori ini opsional, tanpa instalasi layanan atau penjadwalan otomatis.
 
+## Penanganan darurat
+
+**Gangguan 19 Desember sekitar 12.20–12.22 WIB.** Browser gagal memuat Collabora. PSI full avg10 guest mencapai 95,01%. Checksum Governor cocok dengan V1.0.1. Jangan ulangi rollback, melakukan scan atau memulai ulang Nextcloud, database atau CODE. Biarkan tab yang memuat perubahan belum tersimpan tetap terbuka. Hentikan uji tambahan.
+
+### Tahan pemicu jadwal tanpa menghentikan proses
+
+Untuk operator berwenang pada **guest Nextcloud**. Gunakan ketika timer kembali aktif sesudah boot dan operasi pengguna terganggu. Dampak yang diterima sementara adalah indeks laporan lama tertinggal. Pertahankan audit mentah dan Security Collector independen. Jangan jalankan saat unit sedang diubah. Periksa bahwa unit lokal tidak memiliki mekanisme khusus yang dapat menghentikan layanan lain. Pada bukti terbaru, Triggers menunjuk ke indexer, sedangkan RequiredBy, BoundBy, ConsistsOf dan PropagatesStopTo kosong.
+
+**Blok ini melakukan perubahan runtime.** Pemeriksaan berikut hanya menargetkan timer legacy. Jika jadwal sudah berhenti, cukup lanjut ke bagian verifikasi. Bila ada dependensi, properti hilang atau state berubah, periksa manual. Jangan memaksa stop. Pemeriksaan dan tindakan tidak atomik.
+
+```bash
+(
+set -eu
+export LC_ALL=C SYSTEMD_PAGER=cat
+T=monitoringanggota-index.timer
+S=monitoringanggota-index.service
+info=$(systemctl show --all "$T" \
+  -p Id -p LoadState -p ActiveState -p Triggers -p PropagatesStopTo \
+  -p ConsistsOf -p BoundBy -p RequiredBy -p RequisiteOf -p UpheldBy \
+  -p OnSuccess -p OnFailure)
+for expected in "Id=$T" LoadState=loaded "Triggers=$S" PropagatesStopTo= \
+    ConsistsOf= BoundBy= RequiredBy= RequisiteOf= UpheldBy= OnSuccess= OnFailure=; do
+    grep -Fxq "$expected" <<<"$info" || { echo "REVIEW $expected"; exit 1; }
+done
+if grep -Fxq ActiveState=inactive <<<"$info"; then
+    echo TIMER_ALREADY_INACTIVE
+    exit 0
+fi
+grep -Fxq ActiveState=active <<<"$info" || { echo REVIEW_TIMER_STATE; exit 1; }
+systemctl --job-mode=fail stop "$T" || { echo VERIFY_TIMER_STATE; exit 1; }
+test "$(systemctl show "$T" -p ActiveState --value)" = inactive ||
+    { echo VERIFY_TIMER_STATE; exit 1; }
+echo TIMER_INACTIVE_VERIFY_WRITER
+)
+```
+
+### Verifikasi terpisah
+
+```bash
+TZ=Asia/Jakarta date -Is
+systemctl show monitoringanggota-index.timer -p ActiveState -p UnitFileState
+systemctl show monitoringanggota-index.service -p ActiveState -p Result \
+  -p MainPID -p ControlPID -p ExecMainExitTimestamp
+cat /proc/pressure/io
+```
+
+1. **Timer inactive** menahan pemicu terjadwal. Status enabled berarti jadwal dapat kembali saat boot. Perintah stop timer tidak menyelesaikan job yang sudah berjalan atau mencegah pemicu lain.
+2. **Writer masih activating atau PID belum nol.** Tunggu hingga proses keluar alami atau mencapai batas waktu yang sudah dikonfigurasi. Jangan kill, restart, reset-failed atau hapus journal SQLite. Dengan batas historis 180 detik dan start 12.20.41 WIB, 12.23.41 WIB merupakan waktu cek awal. Tidak ada jaminan proses berakhir tepat saat itu. Jika tetap aktif, periksa status proses dan antrean storage secara pasif.
+3. **Writer inactive atau failed dan kedua PID nol.** Catat waktu. Periksa proses tersisa di cgroup sebelum recovery indeks. Bandingkan PSI sekarang dan satu kali 30–60 detik kemudian. Pantau 15–30 menit pada beban alami untuk mendeteksi kekambuhan. Jangan menyamakan perubahan avg10 dengan pulihnya Office.
+4. **Jika PSI tetap tinggi**, bandingkan host dan guest dengan [sampel pasif](office_io.py) sesuai panduan di bawah. Ingat bahwa device mapper dan disk di bawahnya bisa mencatat I/O yang sama. **Jika stabil tetapi Office masih gagal**, periksa Files dan unduhan pembanding lalu cocokkan log editor, WOPI, SSL, proxy dan batas worker pada waktu gagal. Jangan melonggarkan validasi TLS.
+5. **Setelah stabil**, coba satu salinan uji kecil di tab baru. Verifikasi simpan penanda dan buka ulang setelah konfirmasi server. Catat hasil di [Issue #15](https://github.com/multitek-indo/nextcloudem.multitekindo.com/issues/15) secara agregat. Lanjutkan QA per PC secara bertahap.
+
+### Mencegah jadwal kembali saat reboot
+
+Penahanan sementara berakhir saat boot apabila timer enabled dan dipicu lagi. Setelah respons server stabil, pertimbangkan menonaktifkan autostart timer saja melalui perubahan berizin. Tinjau `systemctl cat monitoringanggota-index.timer` dan `systemctl list-dependencies --reverse monitoringanggota-index.timer` secara privat. Simpan status, unit, drop-in dan daftar tautan enablement semula. Periksa `Also=`, alias, tautan manual dan pemicu lain. Jangan menerapkan perubahan ini jika ada unit tambahan atau hubungan yang belum jelas.
+
+Apabila konfigurasi standar hanya menggunakan tautan timer tersendiri, writer sudah berhenti dan timer inactive, operator dapat menjalankan `systemctl disable monitoringanggota-index.timer` tanpa `--now`. Verifikasi `ActiveState=inactive` dan `UnitFileState=disabled` sekarang dan pada boot terjadwal berikutnya. Jangan reboot untuk pengujian. Disable tidak memblokir start manual atau semua dependensi. Tunjuk pemilik dan waktu tinjau backlog. Tetap pastikan audit mentah dan collector independen berfungsi.
+
+Setelah pemulihan indeks serta perbaikan writer disetujui dan diuji, pulihkan hanya enablement awal. Untuk konfigurasi standar yang semula enabled, gunakan `systemctl enable monitoringanggota-index.timer` tanpa `--now` dan cek tautan. Tinjau potensi catch-up serta admission sebelum memulai timer kembali. [Dokumentasi unit timer](https://man7.org/linux/man-pages/man5/systemd.timer.5.html) · [Dampak disable dan enable](https://man7.org/linux/man-pages/man1/systemctl.1.html)
+
 ## Ketika ada keluhan
 
 1. **Jaga perubahan yang belum tersimpan.** Jangan tutup atau muat ulang tab yang masih menyimpan pekerjaan, menimpa dokumen atau mengulang Save setelah timeout. Minta IT memeriksa versi server dari sesi lain yang berwenang. Catat waktu WIB hingga detik, tahap gagal dan kode error tanpa URL atau isi berkas.
@@ -56,7 +116,7 @@ sha256sum /usr/local/sbin/multitek-io-governor
 
 ## Status indexer dan Governor
 
-**19 Desember, 12.14.54 WIB.** Timer teramati active/enabled dengan service failed/timeout. Jangan menganggap HOLD masih berlaku atau timeout baru saja terjadi. Periksa perbedaan timestamp mulai timer, mulai dan akhir service, serta waktu baca state.
+**19 Desember, 12.14.54 WIB.** Timer teramati active/enabled dengan service failed/timeout. Bukti berikutnya menunjukkan empat waktu timeout unik dan run baru mulai 12.20.41 WIB. Periksa perbedaan timestamp mulai timer, mulai dan akhir service, serta waktu baca state.
 
 ### Diagnosis baca-saja
 
@@ -93,7 +153,9 @@ cat /proc/pressure/io
 
 Satu timeout dapat menghasilkan dua marker. Periksa pasangan timestamp start/exit untuk menghitung kejadian. Bila waktu boot berdekatan dengan aktivasi timer, cocokkan jurnal boot sebelum menyimpulkan penyebab. Jangan melakukan reset-failed selama diagnosis. Ambil satu pembacaan ulang setelah satu atau dua periode timer jika state tampak usang. Periksa waktu pembaruan dan hasil service Governor. Jika data stale, tidak valid atau CRITICAL, tunda batch tambahan.
 
-### Menahan timer sementara setelah persetujuan operator
+### Penahanan terencana ketika writer sudah berhenti
+
+Gunakan bagian ini untuk maintenance terencana. Saat gangguan produksi dan writer masih berjalan, gunakan [penanganan darurat](#penanganan-darurat) agar jadwal berikutnya dapat ditahan tanpa menunggu writer keluar.
 
 **Dampak** — indeks lama dan laporan yang membacanya bisa tertinggal. Pastikan pencatatan audit mentah serta Security Collector independen tetap berjalan. Periksa unit dan dependensi lokal, termasuk action khusus dan pemicu lain. Catat status awal, backlog, penanggung jawab dan waktu tinjau. Jangan jalankan ketika ada perubahan unit lain atau pemulihan DB berlangsung.
 
@@ -215,6 +277,6 @@ Tahap gagal / keputusan / mitigasi / bukti sesudah / status G5
 
 ### Pemeriksaan alat dan rujukan
 
-Dari root repo, `python3 -B -m unittest discover -s docs/runbooks/office -v` menjalankan [uji offline](test_office_io.py). Untuk QA formulir dengan data fiktif, masukkan target dua PC, satu sukses dan satu gagal pada PC pertama, satu gagal pada PC kedua. Verifikasi dua PC unik, tiga percobaan, dua kegagalan, durasi kosong untuk tahap gagal dan tiga baris data di CSV. Lakukan di workstation uji tanpa dokumen produksi.
+Dari root repo, `python3 -B -m unittest discover -s docs/runbooks/office -v` menjalankan [uji metrik](test_office_io.py) dan [simulasi stop timer](test_timer_hold.py) pada mesin pengembangan Linux dengan Bash dan grep. Simulasi tidak menggunakan systemctl asli. Untuk QA formulir dengan data fiktif, masukkan target dua PC, satu sukses dan satu gagal pada PC pertama, satu gagal pada PC kedua. Verifikasi dua PC unik, tiga percobaan, dua kegagalan, durasi kosong untuk tahap gagal dan tiga baris data di CSV. Lakukan di workstation uji tanpa dokumen produksi.
 
 [Linux PSI](https://docs.kernel.org/accounting/psi.html) · [Statistik I/O Linux](https://docs.kernel.org/admin-guide/iostats.html) · [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html) · [OCC app:list](https://docs.nextcloud.com/server/stable/admin_manual/occ_apps.html) · [Log Nextcloud Snap](https://github.com/nextcloud-snap/nextcloud-snap/wiki/Managing-logs) · [Troubleshooting Nextcloud Office](https://docs.nextcloud.com/server/latest/admin_manual/office/troubleshooting.html) · [Proxy Collabora](https://docs.nextcloud.com/server/latest/admin_manual/office/proxy.html) · [Alur ONLYOFFICE](https://github.com/ONLYOFFICE/onlyoffice-nextcloud)
