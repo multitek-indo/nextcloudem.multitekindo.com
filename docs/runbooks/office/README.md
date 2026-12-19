@@ -49,12 +49,110 @@ cat /sys/fs/cgroup/multitekbatch.slice/io.max
 sha256sum /usr/local/sbin/multitek-io-governor
 ```
 
-- HOLD legacy harus dibuktikan dari unit yang ditemukan, timer inactive, writer inactive dan PID nol. Jika timer masih enabled, cek ulang setelah reboot. Jika aktif kembali, koordinasikan penahanan **timer legacy saja** dengan operator. Verifikasi dependensi stop dan tunggu writer selesai alami. Jangan hapus journal SQLite atau lock. Raw audit dan collector independen harus tetap berjalan.
+- HOLD legacy harus dibuktikan dari unit yang ditemukan, timer inactive, writer tanpa proses aktif dan PID nol. Unit writer dapat masih menyimpan status failed. Jika timer masih enabled, cek ulang setelah reboot. Jika aktif kembali, koordinasikan penahanan **timer legacy saja** dengan operator. Verifikasi dependensi stop dan tunggu writer selesai alami. Jangan hapus journal SQLite atau lock. Raw audit dan collector independen harus tetap berjalan.
 - Cocokkan checksum, versi, mode dan batas kernel dengan [profil Governor](../io-governor-rollback.md). Jangan menganggap profil sudah berubah karena PR. Gunakan `multitek-batch --check` hanya pada preflight yang sesuai. Exit 75 berarti tunda. Kesalahan, status usang atau lock tidak jelas juga berarti tunda.
 - Untuk batch opsional, pertahankan persyaratan guest full avg10 **dan** avg60 <5%, Governor NORMAL dan admission berhasil. Sebagai tambahan untuk QA, minta host full avg60 <5%, kapasitas cukup dan tren stabil. Tunda jika pool data atau metadata ≥80%, ada keluhan, indikator meningkat, status belum diketahui atau recovery berisiko sedang berjalan. Ini ambang awal internal. Pekerjaan produksi normal tetap diprioritaskan.
 - Ketika sistem stabil, cek satu kali `sudo nextcloud.occ app:list --enabled` pada instalasi Snap yang sesuai. Identifikasi aplikasi yang melayani format tersebut melalui pengaturan admin serta request editor aktual. Jangan membagikan output lengkap. Beberapa aplikasi dapat terpasang bersamaan.
 
+## Status indexer dan Governor
+
+**19 Desember, 12.14.54 WIB.** Timer teramati active/enabled dengan service failed/timeout. Jangan menganggap HOLD masih berlaku atau timeout baru saja terjadi. Periksa perbedaan timestamp mulai timer, mulai dan akhir service, serta waktu baca state.
+
+### Diagnosis baca-saja
+
+Jalankan pada guest yang terverifikasi. Output tetap disimpan privat. Perintah berikut membatasi pembacaan jurnal ke 60 entri terakhir unit pada boot saat ini dan hanya menampilkan waktu baris kegagalan yang dikenali. Pesan systemd dapat berbeda atau arsip terpotong. Output kosong tidak membuktikan nihil timeout.
+
+```bash
+(
+export TZ=Asia/Jakarta LC_ALL=C SYSTEMD_PAGER=cat
+date -Is
+uptime -s
+systemctl show monitoringanggota-index.timer -p ActiveState -p UnitFileState \
+  -p ActiveEnterTimestamp -p LastTriggerUSec -p Triggers
+systemctl show monitoringanggota-index.service -p ActiveState -p Result \
+  -p ExecMainStartTimestamp -p ExecMainExitTimestamp -p MainPID -p ControlPID
+systemctl list-timers --all --no-pager monitoringanggota-index.timer multitek-io-governor.timer
+journalctl -b -n 60 --no-pager -o short-iso -u monitoringanggota-index.service |
+  awk '/Failed with result .timeout.|start operation timed out/ {print $1, "TIMEOUT_MARKER"}'
+stat -c 'STATE_MTIME=%y' /run/multitek-io-governor.json
+systemctl show multitek-io-governor.service -p Result -p ExecMainExitTimestamp
+python3 -I -B - <<'PY'
+import json
+from pathlib import Path
+try:
+    state = json.loads(Path("/run/multitek-io-governor.json").read_text())
+    if not isinstance(state, dict) or not {"version", "mode", "psi_full_avg60", "low"} <= state.keys():
+        raise ValueError
+    print({key: state.get(key) for key in ("version", "mode", "psi_full_avg60", "low")})
+except (OSError, ValueError):
+    print("STATE_UNREADABLE_OR_INVALID")
+PY
+cat /proc/pressure/io
+)
+```
+
+Satu timeout dapat menghasilkan dua marker. Periksa pasangan timestamp start/exit untuk menghitung kejadian. Bila waktu boot berdekatan dengan aktivasi timer, cocokkan jurnal boot sebelum menyimpulkan penyebab. Jangan melakukan reset-failed selama diagnosis. Ambil satu pembacaan ulang setelah satu atau dua periode timer jika state tampak usang. Periksa waktu pembaruan dan hasil service Governor. Jika data stale, tidak valid atau CRITICAL, tunda batch tambahan.
+
+### Menahan timer sementara setelah persetujuan operator
+
+**Dampak** — indeks lama dan laporan yang membacanya bisa tertinggal. Pastikan pencatatan audit mentah serta Security Collector independen tetap berjalan. Periksa unit dan dependensi lokal, termasuk action khusus dan pemicu lain. Catat status awal, backlog, penanggung jawab dan waktu tinjau. Jangan jalankan ketika ada perubahan unit lain atau pemulihan DB berlangsung.
+
+Blok berikut khusus unit yang terdokumentasi dan default **hanya preflight**. Setelah persetujuan untuk menahan timer, ubah `APPLY=0` menjadi `APPLY=1` di salinan lokal. Blok menolak properti yang hilang, dependensi terkait stop, status tak dikenal, PID yang masih berjalan atau antrean unit. Bila ditolak, tinjau hasil diagnosis dan biarkan writer selesai alami. Hindari retry otomatis. Pemeriksaan dan stop tidak atomik.
+
+```bash
+(
+set -eu
+export LC_ALL=C SYSTEMD_PAGER=cat
+APPLY=0
+T=monitoringanggota-index.timer
+S=monitoringanggota-index.service
+check_property() {
+    actual=$(systemctl show --all "$1" -p "$2") || exit 1
+    if [ "$actual" != "$2=$3" ]; then
+        printf 'REVIEW %s %s\n' "$1" "$2" >&2
+        exit 1
+    fi
+}
+check_writer_idle() {
+    check_property "$S" LoadState loaded
+    check_property "$S" Slice multitekbatch.slice
+    state=$(systemctl show "$S" -p ActiveState --value) || exit 1
+    case "$state" in
+        failed|inactive) ;;
+        *) echo WRITER_NEEDS_REVIEW >&2; exit 1 ;;
+    esac
+    check_property "$S" MainPID 0
+    check_property "$S" ControlPID 0
+    jobs=$(systemctl list-jobs --no-legend --no-pager --plain "$T" "$S") || exit 1
+    if [ -n "$jobs" ]; then echo JOB_PENDING >&2; exit 1; fi
+}
+check_property "$T" LoadState loaded
+check_property "$T" UnitFileState enabled
+check_property "$T" ActiveState active
+check_property "$T" Triggers "$S"
+for prop in PropagatesStopTo ConsistsOf BoundBy RequiredBy RequisiteOf OnSuccess OnFailure UpheldBy; do
+    check_property "$T" "$prop" ""
+done
+check_writer_idle
+if [ "$APPLY" != 1 ]; then echo PREFLIGHT_ONLY; exit 0; fi
+systemctl --job-mode=fail stop "$T" || { echo STOP_FAILED_VERIFY_STATE >&2; exit 1; }
+echo TIMER_STOP_REQUEST_COMPLETED
+check_property "$T" ActiveState inactive
+check_property "$T" UnitFileState enabled
+check_writer_idle
+echo TIMER_RUNTIME_HOLD_OBSERVED
+)
+```
+
+Setelah permintaan stop, jika verifikasi gagal, timer mungkin sudah berhenti. Periksa ulang kedua unit, proses writer dan pemicu lain. Jangan hentikan service, jangan hapus lock, jangan memulai timer kembali secara otomatis. Status failed lama bisa tetap ada. Pastikan cgroup writer tidak memiliki proses tersisa sebelum recovery DB. HOLD runtime ini tidak mengubah enablement, dapat berakhir setelah reboot, dan tidak menghalangi pemicu lain. Catat ulang status setelah perubahan dan setelah reboot.
+
+**Pemulihan jadwal** — hanya jika status awal active/enabled, sesudah backup, recovery indeks pada salinan, validasi integritas, perbaikan writer, admission aman dan persetujuan. Tinjau potensi eksekusi langsung sebelum `systemctl start monitoringanggota-index.timer`. Verifikasi trigger natural, hasil, rearm, umur backlog dan dampak pada Office. Jangan start service manual untuk menguji.
+
+[Relasi antarunit systemd](https://man7.org/linux/man-pages/man5/systemd.unit.5.html) · [Perilaku systemctl](https://man7.org/linux/man-pages/man1/systemctl.1.html)
+
 ## Jalur editor
+
+Pengamatan 19 Desember mengonfirmasi aplikasi Nextcloud Office dan Built-in CODE aktif. Mulai dari **Pengaturan administrasi → Office**. Tanpa mengubah atau menyimpan setelan, periksa apakah CODE bawaan dipilih atau ada server Collabora eksternal. Konfirmasi lewat satu sesi kerja normal. Jika memang memakai CODE bawaan, bedakan waktu awal proses dan waktu pembukaan berikutnya, ruang direktori temporer, log layanan serta waktu WOPI. Jangan hapus isi direktori temporer atau memulai ulang CODE saat dokumen aktif. [Panduan CODE bawaan](https://github.com/CollaboraOnline/richdocumentscode)
 
 | Integrasi terverifikasi lokal | Pemeriksaan pada jalur normal, tanpa mengubah konfigurasi |
 |---|---|

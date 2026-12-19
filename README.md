@@ -10,6 +10,8 @@ Portal acuan pengelolaan Nextcloud, keamanan data, monitoring anggota, kapasitas
 
 **Office gagal dibuka sekitar pukul 16.00 WIB pada 17 Desember.** Waktu keluhan berimpit dengan lonjakan I/O guest dan timeout indexer lama. Pengguna melaporkan buka Office lancar pagi 19 Desember. Verifikasi simpan dan buka ulang per PC masih terbuka (G5 PARTIAL). Status Guard pada baseline historis perlu dicocokkan dengan [laporan operator di PR #14](https://github.com/multitek-indo/nextcloudem.multitekindo.com/pull/14) sebelum mengandalkan proteksi Delete.
 
+**Pembaruan operator 19 Desember, 12.14.54 WIB.** Timer indexer legacy kembali active/enabled, service failed/timeout. HOLD 17 Desember sudah tidak berlaku pada sampel ini. State Governor melaporkan V1.0.1, CRITICAL, low 5 dan limit kernel 10/6 IOPS. Nextcloud Office serta CODE bawaan terdeteksi aktif. [Periksa timestamp dan preflight penahanan timer](docs/runbooks/office/README.md#status-indexer-dan-governor) sebelum tindakan. Gunakan pembaruan ini untuk status timer dan Governor. Bagian status singkat di bawah merekam kondisi historis. Jangan ulangi rollback atau restart indexer berdasarkan satu sampel.
+
 1. [Baca kronologi, penyebab yang mungkin dan prioritas tindakan](docs/incidents/2026-12-19-office-browser-review.md).
 2. [Ikuti runbook Office](docs/runbooks/office/README.md) untuk pemeriksaan host/guest dan [lembar uji PC offline](docs/runbooks/office/office-client.html).
 3. [Catat hasil agregat di Issue #15](https://github.com/multitek-indo/nextcloudem.multitekindo.com/issues/15). Simpan CSV dan bukti mentah secara privat.
@@ -31,7 +33,7 @@ Portal acuan pengelolaan Nextcloud, keamanan data, monitoring anggota, kapasitas
 - Guard V1 masih memblokir penghapusan anggota produksi; Guard V2 belum aktif.
 - Monitoring Anggota: Activity admin teruji; Security Collector aktif pada bukti terakhir; indeks Audit Log legacy ditahan sementara dan perlu dipulihkan.
 - Storage Manager (MSLM) terpasang dalam mode read-only; quota coverage parsial, host telemetry transport teruji, RBAC/browser acceptance belum lengkap.
-- Adaptive I/O Governor V1.0.2 (profil 20/30) terakhir terverifikasi; operator melaporkan respons melambat dan meminta rollback ke V1.0.1 (10/20), hasil eksekusi belum diterima. Admission aktif pada baseline; monitoring kapasitas host serta cron native teruji. Reklamasi thin pool belum dibuktikan.
+- Riwayat Governor V1.0.2 (20/30) disusul laporan state V1.0.1 pada 19 Desember. Validasi executable dan timer tetap diperlukan. Admission aktif pada baseline; monitoring kapasitas host serta cron native teruji. Reklamasi thin pool belum dibuktikan.
 - Backup independen, rekonsiliasi insiden, dan disaster recovery masih terbuka.
 
 ## Dokumentasi teknis dan histori

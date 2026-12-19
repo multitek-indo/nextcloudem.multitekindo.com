@@ -59,14 +59,14 @@ Diagram konseptual, bukan urutan hook API yang dijamin. Monitoring tidak berada 
 | Native versions expiration | AKTIF | Cron personal dan group terverifikasi; versi lama tidak dijamin tersedia selamanya |
 | Activity Database | QA PASS admin | Pelaku, affected user, aktivitas, pagination/export batch; scope role dan seluruh export belum lulus |
 | Admin audit log | AKTIF terakhir diperiksa | Pencatatan native dipertahankan, terpisah dari indeks legacy |
-| Legacy Audit Log index | HOLD | SQLite read-only rollback error dan timeout; UI stale/unavailable, timer ditahan sementara |
+| Legacy Audit Log index | PARTIAL | 19 Desember 12.14 WIB timer kembali aktif, service failed/timeout. Periksa umur kegagalan. Recovery SQLite dan freshness belum terverifikasi |
 | Security Requests Collector V2 | AKTIF terakhir diperiksa | Incremental log → SQLite independen; request ID, metode, client dan marker Guard; UI/RBAC belum lengkap |
 | Smart Protection Shadow V27.2 | QA PASS | Analisis bounded window, agregat WATCH/HIGH; observasi saja, bukan enforcement |
 | MSLM read-only dashboard V27.1 | AKTIF | Admin melihat cached quota, guest filesystem dan ringkasan kapasitas |
 | MSLM quota sampling | PARTIAL | Maksimum dua akun per siklus 15 menit; coverage terakhir yang dikonfirmasi 2/16; deferral dapat membuat data stale |
 | MSLM host telemetry | QA PASS transport | Host aggregate via QGA; penerimaan/tampilan browser belum dikonfirmasi |
 | Recycle capacity baseline | PARTIAL | One-shot bounded walk; belum merupakan inventory berkala lengkap |
-| Adaptive I/O Governor V1.0.2 | AKTIF | Sampling PSI dan limit background slice, profil 20/30 terakhir terverifikasi; rollback 10/20 diminta, belum terverifikasi; tidak membatasi VM global |
+| Adaptive I/O Governor | PARTIAL | 19 Desember state melaporkan V1.0.1, CRITICAL, batas slice sesuai mode. Verifikasi umur state, timer dan checksum |
 | Batch admission | AKTIF | Gate sebelum pekerjaan dimulai, bukan pembatalan in-flight atau lock sepanjang semua job |
 | Proxmox capacity monitor V1.0 | AKTIF | Thin-pool metadata tiap 15 menit, journal severity; pengiriman notifikasi eksternal belum ada |
 | QEMU Guest Agent | QA PASS | Ping/exec/telemetry berhasil; backup freeze/thaw dan reboot regression belum lulus |
@@ -118,9 +118,9 @@ Baseline recycle V27.3: personal trash 1.048 file / 2,8412 GiB; personal version
 
 ## 8. Performa dan I/O
 
-**Tambahan 19 Desember · G5 PARTIAL.** [Audit Office](../incidents/2026-12-19-office-browser-review.md) mencocokkan laporan kegagalan dengan lonjakan I/O pada 17 Desember. Jenis editor dan hasil simpan per PC masih perlu verifikasi. Ikuti [runbook Office](../runbooks/office/README.md) untuk membedakan jalur browser, editor, aplikasi dan storage.
+**Tambahan 19 Desember · G5 PARTIAL.** [Audit Office](../incidents/2026-12-19-office-browser-review.md) mencocokkan laporan kegagalan dengan lonjakan I/O pada 17 Desember. Aplikasi Nextcloud Office dan CODE bawaan terdeteksi enabled. Verifikasi rute efektif dan hasil simpan per PC. Ikuti [runbook Office](../runbooks/office/README.md) untuk membedakan jalur browser, editor, aplikasi dan storage.
 
-PSI full menunjukkan stall seluruh task non-idle pada scope, bukan utilization disk. Governor V1.0.2 memakai full avg60: ambang masuk PROTECT 20%, CRITICAL 30%; recovery membutuhkan 10 sampel berturut-turut <5%, sekitar 5 menit nominal. Admission tetap mensyaratkan full avg10 dan avg60 <5%, governor NORMAL dan batch check valid. Ambang lebih tinggi tidak otomatis menghilangkan penundaan.
+PSI full menunjukkan stall seluruh task non-idle pada scope, bukan utilization disk. Governor menggunakan full avg60. V1.0.1 memakai ambang masuk PROTECT 10% dan CRITICAL 20%. Pada V1.0.2 ambangnya 20% dan 30%. Pemulihan membutuhkan 10 sampel berturut-turut <5%, sekitar 5 menit nominal. Admission tetap mensyaratkan full avg10 dan avg60 <5%, governor NORMAL dan batch check valid. Ambang lebih tinggi tidak otomatis menghilangkan penundaan.
 
 | Mode | Read IOPS | Write IOPS |
 |---|---:|---:|
@@ -130,7 +130,7 @@ PSI full menunjukkan stall seluruh task non-idle pada scope, bukan utilization d
 
 Bandwidth slice 8 MiB/s read, 4 MiB/s write. Nilai ini hanya limit cgroup background yang ditetapkan, bukan batas disk/VM atau jaminan SLA. Collector MSLM, Shadow, dan transient QA/scan berada di system.slice pada bukti terakhir; admission saja bukan continuous throttling. Pekerjaan database/PHP yang dipanggil dari OCC/DAV juga dapat terjadi di cgroup produksi. Jangan menaikkan limit atau menurunkan safety gate tanpa workload QA.
 
-Update setelah V27.6: operator melaporkan respons lebih lambat setelah perubahan profil dan meminta rollback. Kausalitas belum terukur. Lihat [runbook rollback](../runbooks/io-governor-rollback.md) dan [panduan backup](05-backup-recovery-guide.md). Jangan menyatakan rollback berhasil sebelum evidence tersedia.
+Update setelah V27.6: operator melaporkan respons lebih lambat setelah perubahan profil dan meminta rollback. Kausalitas belum terukur. Lihat [runbook rollback](../runbooks/io-governor-rollback.md) dan [panduan backup](05-backup-recovery-guide.md). State V1.0.1 pada 19 Desember belum membuktikan prosedur rollback lengkap. Jangan jalankan rollback ulang.
 
 Bukti V27.6: HTTP lokal 200, TTFB 28,655 ms, governor NORMAL, PSI full avg10 2,10% / avg60 1,81%. status.php bukan benchmark upload/download/editing melalui akses pengguna.
 

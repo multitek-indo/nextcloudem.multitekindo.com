@@ -6,9 +6,24 @@
 
 ## Kesimpulan operasional
 
-Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gagal dibuka sekitar pukul 16.00 WIB, 17 Desember. Pagi 19 Desember membuka Office terasa lancar. Belum ada hitungan PC terdampak, jenis editor aktif, kode error, waktu awal/akhir presisi, atau bukti simpan dan buka ulang. Durasi gangguan tidak diketahui. Jangan menganggap terjadi pemadaman dua hari atau seluruh PC sudah pulih.
+Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gagal dibuka sekitar pukul 16.00 WIB, 17 Desember. Pagi 19 Desember membuka Office terasa lancar. Belum ada hitungan PC terdampak, jalur editor yang benar-benar dipakai saat kejadian, kode error, waktu awal/akhir presisi, atau bukti simpan dan buka ulang. Durasi gangguan tidak diketahui. Jangan menganggap terjadi pemadaman dua hari atau seluruh PC sudah pulih.
 
 **Dugaan terkuat adalah lonjakan waktu tunggu I/O pada VM Nextcloud saat membuka dokumen.** Waktu keluhan berimpit dengan lonjakan PSI dan timeout berulang indexer audit lama. Indexer layak diisolasi dari jam produksi. Data yang ada belum menentukan apakah indexer memicu tekanan, ikut melambat karenanya, atau keduanya. Kegagalan jalur editor masih perlu diperiksa. Audit ini tidak memiliki akses langsung ke host, guest, log Office atau browser client.
+
+## Bukti lanjutan pada 19 Desember pukul 12.14.54 WIB
+
+Sumber adalah ringkasan output operator guest pukul 05.14.54 UTC. Ini pengamatan setelah laporan pagi, tanpa pengukuran bersamaan pada host atau browser. Status berikut menggantikan asumsi HOLD dan profil saat ini dalam catatan 17 Desember.
+
+| Sinyal | Hasil | Keputusan |
+|---|---|---|
+| Timer legacy | active dan enabled | HOLD runtime sudah tidak berlaku saat sampel. Riwayat boot, pengaktifan manual atau pemicu lain perlu diperiksa. Belum ada bukti penyebab timer aktif kembali. |
+| Service legacy | failed, result timeout, multitekbatch.slice | Periksa waktu eksekusi dan PID sebelum menahan timer. Status gagal dapat tersimpan, sehingga tanggal timeout dan ada tidaknya writer saat ini masih perlu dibuktikan. |
+| I/O PSI full guest | avg10 3,94%, avg60 1,88%, avg300 5,33% | Dua jendela pendek berada di bawah 5%, jendela panjang masih lebih tinggi. Belum ada izin batch dan belum terbukti stabil. |
+| State Governor | V1.0.1, CRITICAL, avg60 1,19%, low 5 | Sesuai pola pemulihan bertahap. Nilai JSON dan /proc dapat berasal dari dua waktu berbeda. Konfirmasi umur dan pembaruan state. Tidak perlu mengulang rollback. |
+| Batas kernel slice | 10/6 read/write IOPS dan 8/4 MiB/s | Cocok dengan CRITICAL. Batas ini sama untuk dua versi. Belum membuktikan checksum, profil efektif atau besarnya I/O aktual. |
+| Aplikasi Office | richdocuments dan richdocumentscode enabled | Fokus pada Nextcloud Office / Collabora. Pastikan pilihan CODE bawaan atau server eksternal di pengaturan Office dan korelasikan dengan sesi nyata. |
+
+Pada kebijakan terdokumentasi, recovery memerlukan sepuluh sampel berurutan di bawah 5% dengan jeda nominal 30 detik. Jika state valid, masih dibutuhkan lima sampel rendah, sekitar 2,5 menit nominal. Tekanan baru dapat mengulang hitungan. Jika state tidak bergerak, cek timer, service dan jurnal tanpa mereset penghitung. [Langkah triase dan penahanan timer](../runbooks/office/README.md#status-indexer-dan-governor)
 
 ## Rekonstruksi 17 Desember (WIB)
 
@@ -23,7 +38,7 @@ Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gag
 | 16.10.54 → 16.12.53 | PSI sudah turun ke 2,73/1,27% sebelum timer ditahan. Ketika HOLD dikonfirmasi, 0,69/0,84%. Timer inactive tetapi enabled, writer inactive. | Penurunan sudah mulai sebelum HOLD. Reboot bisa mengaktifkan jadwal kembali. |
 | 16.14 dan sesudahnya | MSLM guest baru dipasang sekitar 16.14, batch pertama 16.20. Setelah penundaan 16.35, guest kembali mencapai 16,27/7,43% saat writer legacy inactive. | MSLM belum mengerjakan batch saat kejadian awal. Tekanan bisa berulang tanpa indexer lama. |
 | 16.45–16.51 | Lonjakan I/O guest terjadi saat idle CPU 81–92% pada rangkaian sampel. Pada pemeriksaan host, beberapa VM, root dan swap berbagi satu perangkat logis PERC H330. Tidak terlihat paging aktif pada sampel memori. | Jalur bersama rentan antrean. Belum ada bukti kekurangan RAM/CPU sebagai penyebab pukul 16.00 atau kerusakan fisik RAID. |
-| Checkpoint V27.5.1 dan V27.7 | Profil 20/30 dipasang setelah kejadian. Pengembalian 10/20 diminta kemudian. | 20/30 tidak menjelaskan awal kejadian. Keberhasilan rollback dan profil hari ini belum dibuktikan. |
+| Checkpoint V27.5.1 dan V27.7 | Profil 20/30 dipasang setelah kejadian. Pengembalian 10/20 diminta kemudian. | 20/30 tidak menjelaskan awal kejadian. State 19 Desember menunjukkan V1.0.1. Prosedur rollback dan executable masih perlu validasi. |
 
 ### Rujukan sesuai revisi saat audit
 
@@ -35,7 +50,7 @@ Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gag
 ## Apa yang dapat menjelaskan perbedaan pagi dan sore?
 
 - **Terukur pada 17 Desember.** Saat banyak task menunggu I/O, antrean pada pembacaan berkas, metadata atau transaksi dapat memperlambat penyerahan dokumen ke editor dan penyimpanan kembali. PSI full adalah tren persentase waktu semua task non-idle pada lingkup itu tertahan bersamaan. Angka 74,13% tidak mengukur penggunaan disk atau persentase request gagal.
-- **Masuk akal, perlu bukti.** Pagi hari mungkin memiliki lebih sedikit pekerjaan bersamaan, timer mungkin masih HOLD, atau jalur editor telah pulih. Tidak ada sampel serentak pagi 19 Desember untuk membedakannya. Bandingkan waktu sepi dan jam sibuk pada hari kerja yang sebanding. Jangan menyalakan indexer bermasalah untuk mereproduksi insiden.
+- **Masuk akal, perlu bukti.** Pagi hari mungkin memiliki lebih sedikit pekerjaan bersamaan, atau jalur editor telah pulih. Kondisi timer pagi itu tidak diketahui. Pada 12.14.54 WIB timer sudah aktif. Tidak ada sampel serentak pagi 19 Desember untuk membedakannya. Bandingkan waktu sepi dan jam sibuk pada hari kerja yang sebanding. Jangan menyalakan indexer bermasalah untuk mereproduksi insiden.
 - **Belum tersisih.** Jika folder, PDF dan unduhan sehat tetapi Office saja gagal, periksa koneksi browser ke editor, koneksi antarlayanan, proxy, sesi, hak akses dan kapasitas worker editor. Jika satu PC saja terdampak, gunakan PC pembanding pada jaringan dan hak akses setara. Semua dokumen gagal memperlemah dugaan satu file rusak.
 - **Insiden terpisah.** SQLite 776 menjelaskan kegagalan pembacaan indeks Audit Log legacy. Tidak ada bukti editor menggunakan indeks ini untuk membuka dokumen. Kegagalan PUT dalam QA recycle di waktu lain juga tidak membuktikan sumber gangguan Office.
 
@@ -43,7 +58,7 @@ Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gag
 
 | Prioritas | Tindakan dan pemilik | Bukti sebelum dinyatakan efektif |
 |---|---|---|
-| P0 · operator | Periksa status timer legacy dan writer setelah reboot atau perubahan. Pertahankan HOLD yang sudah disetujui selama recovery belum aman. Jaga audit mentah dan Security Collector independen. | Timer benar-benar inactive, writer berhenti alami, freshness collector diperiksa. Tampilkan keterlambatan dashboard. Jika jadwal aktif kembali, eskalasi untuk penahanan timer terkontrol. |
+| P0 · operator | Verifikasi timestamp, dependensi dan PID. Ajukan HOLD sementara khusus timer legacy selama recovery belum aman. Jaga audit mentah dan Security Collector independen. | Timer benar-benar inactive, writer berhenti alami, freshness collector diperiksa. Tampilkan keterlambatan dashboard. Jika jadwal aktif kembali, eskalasi untuk penahanan timer terkontrol. |
 | P0 · operator | Lindungi Files, WebDAV, editor, PHP, DB, Redis dan proxy. Di jam kerja tunda batch tambahan yang berat, jadwalkan agar tidak tumpang tindih dengan sync besar, backup atau restore. | Bandingkan jam sibuk dengan beban serupa, catat kegagalan dan waktu buka/simpan. Hindari batas global VM. Pertahankan preservasi darurat, cron native dan layanan pengguna. |
 | P0 · admin | Tinjau bukti historis selagi masih tersimpan dan lakukan uji per PC sesuai runbook. Verifikasi ulang kapasitas host dan backup independen. | Hasil log dengan zona waktu, jumlah PC teruji/target, integritas perubahan setelah buka ulang, statistik host dan guest. |
 | P1 · pemelihara job | Untuk pekerjaan opsional yang terbukti berat, terapkan satu per satu batas batch, satu job aktif, checkpoint transaksi pendek, pemeriksaan ulang di antara batch dan jeda saat tekanan naik. Uji di luar produksi, catat backlog dan rollback. | Pastikan keanggotaan cgroup proses yang berjalan dan perubahan io.stat. Uji defer, resume tanpa duplikasi dan waktu eksekusi di bawah timeout. DB/PHP yang melayani request dapat berada di luar slice. |
@@ -53,11 +68,11 @@ Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gag
 
 Pada V27.5, `multitekbatch.slice` mencakup indexer, sedangkan MSLM collector, Shadow dan dua unit sementara berada di `system.slice`. Admission memeriksa kondisi awal. `io.max` mengatur pekerjaan pada cgroup dan perangkat yang dituju. Keduanya tidak mencadangkan kapasitas fisik untuk Nextcloud. Pindahkan hanya job opsional yang terukur berat melalui perubahan terpisah setelah memeriksa batas waktu. Membatasi writer terlalu keras bisa memperpanjang transaksi hingga timeout.
 
-Bila profil masih 20/30 dan batch aktif berkontribusi saat latensi naik, evaluasi [rollback terkontrol ke 10/20](../runbooks/io-governor-rollback.md) pada waktu aman. Bila slice sepi atau sudah 10/20, telusuri jalur lain. Ambang masuk lebih rendah mempercepat respons terhadap tekanan yang terukur, tetapi tidak mencegah lonjakan dalam satu interval kontrol. Perubahan profil, pemindahan slice dan perbaikan indexer harus diuji terpisah.
+Bandingkan checksum dan state dengan [runbook Governor](../runbooks/io-governor-rollback.md). Jangan menimpa executable yang sudah V1.0.1. Bila bukti berbeda, investigasi versi lokal dan kesegaran state terlebih dahulu. Ambang masuk lebih rendah mempercepat respons terhadap tekanan yang terukur, tetapi tidak mencegah lonjakan dalam satu interval kontrol. Perubahan profil, pemindahan slice dan perbaikan indexer harus diuji terpisah.
 
 ### Urutan perubahan yang disarankan
 
-1. **Sekarang.** Pertahankan pemisahan jadwal indexer lama, catat status efektif dan periksa arsip 15.44–16.15 WIB sebelum rotasi. Jika HOLD berakhir setiap reboot, ajukan perubahan khusus untuk mencegah timer itu aktif kembali selama recovery. Simpan status enabled/active semula, tetapkan pemilik dan tanggal tinjau backlog. Pemulihan timer memerlukan persetujuan setelah integritas DB, backup dan uji writer lulus.
+1. **Sekarang.** Periksa timer yang aktif kembali dan waktu timeout, catat status efektif dan periksa arsip 15.44–16.15 WIB sebelum rotasi. Jika HOLD berakhir setiap reboot, ajukan perubahan khusus untuk mencegah timer itu aktif kembali selama recovery. Simpan status enabled/active semula, tetapkan pemilik dan tanggal tinjau backlog. Pemulihan timer memerlukan persetujuan setelah integritas DB, backup dan uji writer lulus.
 2. **Hari kerja berikutnya.** Gunakan 15.30–16.30 WIB sebagai periode pengamatan awal karena mencakup kedua timeout. Hindari pekerjaan berat opsional selama periode ini dan jam kerja lainnya. Bandingkan dengan pagi tanpa mengubah profil. Jika keluhan berulang saat slice sepi, dahulukan log Office dan antrean di luar slice.
 3. **Perubahan terbatas.** Bila ada bukti beban tambahan yang berimpit, geser satu job ke waktu sepi. Periksa hasil pada jam sibuk berikutnya, umur backlog dan ketepatan backup. Kembalikan perubahan terjadwal terakhir bila berdampak buruk sesuai rencana yang disetujui. Jangan mengaktifkan kembali writer rusak sebagai uji pembanding.
 4. **Peringatan dini yang diusulkan.** Pisahkan alarm kegagalan simpan atau timeout multi-PC dari alarm infrastruktur. Tunda batch opsional segera bila admission menolak. Eskalasi jika full avg60 host atau guest ≥5% pada dua pemeriksaan berurutan berjarak satu menit, atau latensi pengguna melampaui target. Gunakan satu notifikasi per kejadian dan catat pemulihan setelah operasi nyata berhasil. Ini usulan awal untuk diuji dengan baseline. Belum ada alarm atau timer baru.
