@@ -24,9 +24,10 @@
 |---|---|---|
 | P0 | Preservasi insiden dan backup independen | Data yang berisiko dapat dipulihkan |
 | P0 | Guard V2 dengan pilot terisolasi | Delete biasa dapat kembali tanpa membuka mass delete |
+| P0 | [Office dan Files per PC](../runbooks/office/README.md) · [Issue #15](https://github.com/multitek-indo/nextcloudem.multitekindo.com/issues/15) | Buka, simpan dan buka ulang terukur pada jam sepi dan sibuk, kegagalan ditindaklanjuti |
 | P1 | Audit index recovery dan RBAC | Monitoring terpercaya dan akses terbatas |
 | P1 | Capacity alerting, coverage dan discard plan | Admin dapat bertindak sebelum pool penuh |
-| P1 | Foreground workload QA | Karyawan bekerja lancar tanpa overhead berlebihan |
+| P1 | QA workload lain dan overhead background | Preview, upload, download dan sync tetap lancar |
 | P2 | Control Center dan lifecycle management | Kurangi pekerjaan manual, hindari aplikasi duplikat |
 
 Software dapat dikembangkan dengan hardware sekarang. Pengadaan hardware bukan blocker bagi pengembangan non-destruktif; tindakan berisiko terhadap data tetap memerlukan backup dan persetujuan. Tahapan boleh dikerjakan paralel jika tidak mengubah production risk.

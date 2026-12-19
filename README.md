@@ -6,6 +6,14 @@ Portal acuan pengelolaan Nextcloud, keamanan data, monitoring anggota, kapasitas
 
 > Repository ini berisi dokumentasi, bukan paket deployment. Status di bawah adalah bukti terakhir yang tercatat, bukan monitoring real-time. Jangan menerapkan perubahan produksi hanya karena terdapat perintah atau rancangan di dokumen.
 
+## Prioritas produksi · 19 Desember 2026
+
+**Office gagal dibuka sekitar pukul 16.00 WIB pada 17 Desember.** Waktu keluhan berimpit dengan lonjakan I/O guest dan timeout indexer lama. Pengguna melaporkan buka Office lancar pagi 19 Desember. Verifikasi simpan dan buka ulang per PC masih terbuka (G5 PARTIAL). Status Guard pada baseline historis perlu dicocokkan dengan [laporan operator di PR #14](https://github.com/multitek-indo/nextcloudem.multitekindo.com/pull/14) sebelum mengandalkan proteksi Delete.
+
+1. [Baca kronologi, penyebab yang mungkin dan prioritas tindakan](docs/incidents/2026-12-19-office-browser-review.md).
+2. [Ikuti runbook Office](docs/runbooks/office/README.md) untuk pemeriksaan host/guest dan [lembar uji PC offline](docs/runbooks/office/office-client.html).
+3. [Catat hasil agregat di Issue #15](https://github.com/multitek-indo/nextcloudem.multitekindo.com/issues/15). Simpan CSV dan bukti mentah secara privat.
+
 ## Mulai dari sini
 
 | Dokumen | Untuk siapa | Isi |

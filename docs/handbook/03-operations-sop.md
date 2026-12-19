@@ -102,6 +102,8 @@ MSLM: periksa status PARTIAL/DEFERRED/STALE, cakupan dan timestamp. Shadow OBSER
 
 ### A. User lambat atau timeout
 
+Untuk gangguan Office, dahulukan [runbook browser dan pengukuran host/guest](../runbooks/office/README.md) serta [rekonstruksi 17 Desember pukul 16.00](../incidents/2026-12-19-office-browser-review.md). Ambil bukti pasif saat gejala terjadi. Tunda uji tambahan pada langkah 5 sampai tekanan stabil dan tidak ada penyimpanan yang meragukan.
+
 1. Catat waktu, operasi, ukuran dan client; uji endpoint lokal dasar, lalu akses produksi normal yang berwenang.
 2. Bandingkan PSI host/guest, iostat latency/queue jika alat tersedia, RAM available dan swap-in/out, kapasitas pool.
 3. Tentukan apakah bottleneck network/tunnel, aplikasi, database atau shared storage. Jangan menyimpulkan dari satu sample.

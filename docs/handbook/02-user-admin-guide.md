@@ -100,6 +100,7 @@ Pemulihan file yang user tidak dapat akses harus mengikuti otorisasi dan scope y
 | Delete ditolak | Cek membership/permission dan Guard, bukan disable Guard |
 | File hilang | Pause sync client terkait, simpan waktu, cek Deleted files/Versions dan laporan Admin |
 | Upload/download lambat | Catat ukuran, durasi, client dan jalur akses; operator cek PSI, storage dan jaringan |
+| Office gagal dibuka atau simpan belum pasti | Pertahankan tab berisi pekerjaan, jangan ulangi simpan. Laporkan jam WIB, tahap dan kode error. IT mengikuti [runbook Office per PC](../runbooks/office/README.md). |
 | Edit/PDF/foto tidak tampil | Catat client, versi, error; uji file disposable, jangan ubah konfigurasi global |
 | Monitoring kosong | Cek freshness, legacy HOLD dan collector terpisah |
 | Storage Manager tidak tampil | Cek role, navigation dan akses; jangan membuka delegasi sebelum RBAC PASS |

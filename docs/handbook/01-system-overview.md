@@ -118,6 +118,8 @@ Baseline recycle V27.3: personal trash 1.048 file / 2,8412 GiB; personal version
 
 ## 8. Performa dan I/O
 
+**Tambahan 19 Desember · G5 PARTIAL.** [Audit Office](../incidents/2026-12-19-office-browser-review.md) mencocokkan laporan kegagalan dengan lonjakan I/O pada 17 Desember. Jenis editor dan hasil simpan per PC masih perlu verifikasi. Ikuti [runbook Office](../runbooks/office/README.md) untuk membedakan jalur browser, editor, aplikasi dan storage.
+
 PSI full menunjukkan stall seluruh task non-idle pada scope, bukan utilization disk. Governor V1.0.2 memakai full avg60: ambang masuk PROTECT 20%, CRITICAL 30%; recovery membutuhkan 10 sampel berturut-turut <5%, sekitar 5 menit nominal. Admission tetap mensyaratkan full avg10 dan avg60 <5%, governor NORMAL dan batch check valid. Ambang lebih tinggi tidak otomatis menghilangkan penundaan.
 
 | Mode | Read IOPS | Write IOPS |
