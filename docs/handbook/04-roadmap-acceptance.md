@@ -12,7 +12,7 @@
 | G2 Identifikasi bottleneck | PASS | Shared storage I/O terukur; bukan proof semua stall dari satu proses |
 | G3 Pengendalian risiko langsung | PASS | Guard aktif, job gagal dimitigasi, tanpa purge baru |
 | G4 Remote management | PASS | QGA komunikasi/exec/telemetry teruji |
-| G5 Stabilitas workload | PARTIAL | Perlu uji production-path upload/download, preview, Office, sync, latency dan overhead |
+| G5 Stabilitas workload | PARTIAL | Pengguna mengonfirmasi dokumen bisa dibuka kembali. Perlu bukti simpan dan buka ulang per PC, jam sibuk, upload/download, preview, sync, latensi dan overhead |
 | G6 Backup assurance | OPEN | Backup independen, integritas dan restore test |
 | G7 Disaster recovery | OPEN | RPO/RTO disetujui, recovery rehearsal terisolasi, reboot/upgrade regression |
 

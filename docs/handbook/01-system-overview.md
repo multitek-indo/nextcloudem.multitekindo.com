@@ -66,7 +66,7 @@ Diagram konseptual, bukan urutan hook API yang dijamin. Monitoring tidak berada 
 | MSLM quota sampling | PARTIAL | Maksimum dua akun per siklus 15 menit; coverage terakhir yang dikonfirmasi 2/16; deferral dapat membuat data stale |
 | MSLM host telemetry | QA PASS transport | Host aggregate via QGA; penerimaan/tampilan browser belum dikonfirmasi |
 | Recycle capacity baseline | PARTIAL | One-shot bounded walk; belum merupakan inventory berkala lengkap |
-| Adaptive I/O Governor | PARTIAL | 19 Desember, checksum V1.0.1 cocok. Sampel setelah disable masih CRITICAL, low 5. Uji Office setelah HOLD belum tercatat |
+| Adaptive I/O Governor | PARTIAL | 19 Desember, checksum V1.0.1 cocok. Sampel setelah disable masih CRITICAL, low 5. Pengguna bisa membuka dokumen kembali. Uji simpan dan buka ulang masih terbuka |
 | Batch admission | AKTIF | Gate sebelum pekerjaan dimulai, bukan pembatalan in-flight atau lock sepanjang semua job |
 | Proxmox capacity monitor V1.0 | AKTIF | Thin-pool metadata tiap 15 menit, journal severity; pengiriman notifikasi eksternal belum ada |
 | QEMU Guest Agent | QA PASS | Ping/exec/telemetry berhasil; backup freeze/thaw dan reboot regression belum lulus |

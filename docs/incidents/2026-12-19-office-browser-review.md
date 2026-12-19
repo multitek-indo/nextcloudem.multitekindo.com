@@ -6,13 +6,17 @@
 
 ## Kesimpulan operasional
 
+**Akses dokumen pulih pada percobaan pengguna setelah mitigasi.** Pengguna mengonfirmasi dokumen sudah bisa dibuka kembali. Waktu persis, jumlah PC, durasi buka dan hasil simpan belum dilaporkan. Konfirmasi ini memperbarui laporan gangguan siang 19 Desember. Uji beban jam sibuk dan verifikasi perubahan tersimpan tetap terbuka.
+
+**Apa yang bertahan setelah reboot?** Operator menghapus tautan autostart timer lama pada disk. Selama konfigurasi tidak berubah, boot biasa tidak lagi memicu timer lewat timers.target. Pemanggilan manual atau jalur lain tetap mungkin. Pemeriksaan setelah boot terjadwal berikutnya masih diperlukan. Belum ada perbaikan kode indexer atau perubahan kapasitas storage. Pertahankan HOLD sampai transaksi pendek, kelanjutan batch, integritas indeks dan dampaknya terhadap Office diuji. Selama itu, pantau keterlambatan laporan serta kesehatan collector independen.
+
 Pengguna melaporkan semua dokumen yang dicoba melalui browser pada PC client gagal dibuka sekitar pukul 16.00 WIB, 17 Desember. Pagi 19 Desember membuka Office terasa lancar. Belum ada hitungan PC terdampak, jalur editor yang benar-benar dipakai saat kejadian, kode error, waktu awal/akhir presisi, atau bukti simpan dan buka ulang. Durasi gangguan tidak diketahui. Jangan menganggap terjadi pemadaman dua hari atau seluruh PC sudah pulih.
 
 **Dugaan terkuat adalah lonjakan waktu tunggu I/O pada VM Nextcloud saat membuka dokumen.** Waktu keluhan berimpit dengan lonjakan PSI dan timeout berulang indexer audit lama. Indexer layak diisolasi dari jam produksi. Data yang ada belum menentukan apakah indexer memicu tekanan, ikut melambat karenanya, atau keduanya. Kegagalan jalur editor masih perlu diperiksa. Audit ini tidak memiliki akses langsung ke host, guest, log Office atau browser client.
 
 ## Hasil penahanan timer
 
-**Pembaruan terakhir 19 Desember setelah 12.30.51 WIB.** Operator menjalankan disable dengan opsi --no-reload pada timer indexer legacy. Tautan standar timers.target dihapus. Dua pemeriksaan berurutan menunjukkan disabled pada disk dan inactive saat berjalan. Waktu persis perintah tidak tercetak. Konfigurasi autostart dan status saat itu terverifikasi. Status sesudah boot berikutnya dan hasil buka, simpan serta buka ulang Office masih terbuka.
+**Pembaruan terakhir 19 Desember setelah 12.30.51 WIB.** Operator menjalankan disable dengan opsi --no-reload pada timer indexer legacy. Tautan standar timers.target dihapus. Dua pemeriksaan berurutan menunjukkan disabled pada disk dan inactive saat berjalan. Waktu persis perintah tidak tercetak. Konfigurasi autostart dan status saat itu terverifikasi. Setelahnya pengguna melaporkan buka dokumen berhasil. Verifikasi sesudah boot serta simpan dan buka ulang Office masih terbuka.
 
 Pada pengamatan ini, Governor V1.0.1 mencatat CRITICAL, avg60 1,57%, low 5 dan batas 10/6 IOPS untuk slice batch. Nilai avg60 guest 1,48% mendukung tren membaik. Dalam kebijakan yang terdokumentasi, perlu lima sampel rendah berturut-turut lagi jika penghitung tidak kembali nol. Tidak ada bukti bahwa mode sudah NORMAL. Jangan mengulang disable, mengaktifkan writer atau me-restart layanan untuk validasi.
 
@@ -47,11 +51,11 @@ Operator mengonfirmasi timer terpasang dengan OnBootSec=5min, OnUnitInactiveSec=
 
 **Kesimpulan.** Tren membaik setelah proses utama berakhir dan jadwal ditahan. Perintah stop kedua menemukan timer sudah inactive. Belum bisa memisahkan efek berakhirnya writer, perubahan beban lain dan pencegahan trigger berikutnya. Jangan menjalankan kembali writer untuk pembuktian. Audit mentah dan collector independen perlu dicek terpisah. Laporan indeks legacy dapat tertinggal.
 
-**Keputusan berikutnya.** Pertahankan HOLD. Periksa [tren dan hasil uji satu salinan](../runbooks/office/README.md#verifikasi-terpisah). Periksa kembali [autostart saat boot terjadwal berikutnya](../runbooks/office/README.md#mencegah-jadwal-kembali-saat-reboot). Jangan nyatakan Office pulih tanpa bukti buka, simpan dan buka ulang. Status G5 tetap PARTIAL.
+**Keputusan berikutnya.** Pertahankan HOLD. Periksa [tren dan hasil uji satu salinan](../runbooks/office/README.md#verifikasi-terpisah). Periksa kembali [autostart saat boot terjadwal berikutnya](../runbooks/office/README.md#mencegah-jadwal-kembali-saat-reboot). Pisahkan keberhasilan membuka dokumen dari verifikasi penyimpanan perubahan. Status G5 tetap PARTIAL.
 
 ## Gangguan berulang pada 19 Desember sekitar 12.20–12.22 WIB
 
-**Dampak terkonfirmasi pada browser.** Pengguna kembali gagal membuka dokumen. Pesan antarmuka menyebut pemuatan Nextcloud Office (Collabora) gagal. Waktu klik, jenis kegagalan di server editor, jumlah PC dan pemulihan belum terukur. Identitas, URL, nama berkas dan tangkapan layar tetap privat.
+**Dampak terkonfirmasi pada browser.** Pengguna kembali gagal membuka dokumen. Pesan antarmuka menyebut pemuatan Nextcloud Office (Collabora) gagal. Waktu klik, jenis kegagalan di server editor, jumlah PC dan waktu pemulihan belum terukur. Identitas, URL, nama berkas dan tangkapan layar tetap privat.
 
 | Urutan WIB | Bukti dari operator | Makna operasional |
 |---|---|---|
